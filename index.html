@@ -199,7 +199,7 @@ html, body {
 }
 .frame-outline .fo-outer { fill: none; stroke: #7a4d15; stroke-width: 7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .frame-outline .fo-main  { fill: none; stroke: url(#fo-gold); stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.frame-outline .fo-inner { fill: none; stroke: rgba(255,228,150,.5); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.frame-outline .fo-inner { display: none; }   /* no thin inner line */
 .reel-frame-deco { display: none; }
 .frame-corner {
   position: absolute; width: 26px; height: 26px;
@@ -307,7 +307,9 @@ html, body {
 .cell[data-symbol="bamboo"]  .sym-sheet { --symzoom: 134%; }
 .cell[data-symbol="gold"]    .sym-sheet { --symzoom: 155%; }
 .cell[data-symbol="wild"]    .sym-sheet { --symzoom: 128%; }
-.cell[data-symbol="scatter"] .sym-sheet { --symzoom: 140%; }
+/* the scatter art is a full framed tile (no transparent margin), so fill the
+   cell proportionally (covers the frame, only a sliver of the outer edge crops) */
+.cell[data-symbol="scatter"] .sym-sheet { background-size: cover; }
 .cell.has-sheet .sym-sheet { display: block; }
 .cell.has-sheet .tile-glyph { display: none; }
 .cell.has-sheet .tile { box-shadow: none; border: none; background: none; }
@@ -397,6 +399,44 @@ html, body {
   box-shadow: inset 0 0 12px rgba(255,255,255,.6), 0 0 22px rgba(255, 120, 40, .9), 0 4px 10px var(--tile-shadow);
 }
 @keyframes scatter-bounce { to { transform: scale(1.12) rotate(2deg); } }
+
+/* ---- SCATTER golden light fx (ref: glowing gold aura + sheen + sparkles) ----
+   all paused during the win-hit so the hit effect takes over */
+.cell[data-symbol="scatter"]:not(.scatter-hit) .tile {
+  box-shadow:
+    inset 0 0 16px rgba(255,198,80,.92),
+    inset 0 0 6px rgba(255,242,180,.95),
+    0 0 12px rgba(255,175,55,.8),
+    0 4px 10px var(--tile-shadow);
+  animation: scatter-glow 1.7s ease-in-out infinite;
+}
+@keyframes scatter-glow {
+  50% { box-shadow:
+    inset 0 0 25px rgba(255,214,110,1),
+    inset 0 0 10px rgba(255,250,210,1),
+    0 0 20px rgba(255,185,60,1),
+    0 4px 10px var(--tile-shadow); }
+}
+/* the symbol itself shines brighter/warmer in time with the glow */
+.cell[data-symbol="scatter"]:not(.scatter-hit) .sym-sheet { animation: scatter-sheen 1.7s ease-in-out infinite; }
+@keyframes scatter-sheen {
+  50% { filter: brightness(1.16) saturate(1.12) drop-shadow(0 0 5px rgba(255,205,90,.95)); }
+}
+/* twinkling gold sparkles drifting over the scatter */
+.cell[data-symbol="scatter"]:not(.scatter-hit)::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background-image:
+    radial-gradient(circle 3px at 21% 26%, #fff, rgba(255,233,150,.9) 35%, transparent 62%),
+    radial-gradient(circle 2px at 79% 36%, #fff, rgba(255,233,150,.9) 35%, transparent 62%),
+    radial-gradient(circle 2.5px at 64% 73%, #fff, rgba(255,233,150,.9) 35%, transparent 62%),
+    radial-gradient(circle 2px at 33% 78%, #fff, rgba(255,233,150,.9) 35%, transparent 62%);
+  background-repeat: no-repeat;
+  animation: scatter-twinkle 1.9s ease-in-out infinite;
+}
+@keyframes scatter-twinkle {
+  0%, 100% { opacity: .1; transform: scale(.85); }
+  50%      { opacity: 1;  transform: scale(1.1); }
+}
 
 /* ---------- symbol dissolve (win collect) ----------
    flash bright + pop, then shatter away (JS spawns gold shards too) */
@@ -702,7 +742,11 @@ html, body {
   paint-order: stroke fill;
   text-shadow: 0 1px 0 #7a2600, 0 2px 0 #531900, 0 3px 3px rgba(0,0,0,.45);
 }
-.buy-feature-text { font-size: 19px; letter-spacing: .5px; }
+.buy-feature-text { font-size: 19px; letter-spacing: .5px; transition: filter .2s ease; }
+/* glow the LUCKY STRIKE text on hover */
+.buy-feature-btn:hover .buy-feature-text {
+  filter: drop-shadow(0 0 5px rgba(255,240,150,.95)) drop-shadow(0 0 12px rgba(255,200,80,.7));
+}
 .buy-feature-cost { display: none; }   /* show just "LUCKY STRIKE" like the reference */
 /* free-spin mode: button shows the remaining-spins counter, stays vivid (not greyed) */
 .buy-feature-btn.is-freespin:disabled { opacity: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
