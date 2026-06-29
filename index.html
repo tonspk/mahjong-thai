@@ -1,0 +1,3232 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>มังกรไพ่นกกระจอก — Mahjong Thai · 10,000 Ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thai+2:wght@700;800&family=Kanit:wght@500;600;700;800&family=Noto+Serif+Thai:wght@600;700&family=Noto+Sans+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* มังกรไพ่นกกระจอก — Mahjong Thai · 1024 Ways
+   Self-contained: tiles + visuals rendered in pure CSS (no image assets). */
+
+:root {
+  --gold: #ffcf5a;
+  --gold-deep: #d99a23;
+  --gold-bright: #ffe9a8;
+  --jade: #2fae72;
+  --jade-deep: #126b46;
+  --red: #d6263b;
+  --red-deep: #8c1320;
+  --ink: #2a1207;
+  --bg0: #1a0606;
+  --bg1: #350a0c;
+  --panel: #2a0d0e;
+  --tile-face: #f6efe0;
+  --tile-edge: #d8cba9;
+  --tile-shadow: rgba(0, 0, 0, 0.45);
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0c0303;
+  font-family: "Kanit", system-ui, sans-serif;
+  color: #fff;
+  user-select: none;
+}
+
+.hidden { display: none !important; }
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* establish a container so child sizes can scale with the game-box width
+     (not the viewport), which is what lets the ticker lift track the box on
+     wide/desktop screens — see #ticker-bar transform */
+  container-type: inline-size;
+  /* painted Thai background art (AutoSprite) */
+  background:
+    linear-gradient(180deg, rgba(40,12,60,0) 60%, rgba(20,8,40,.35) 100%),
+    /* the painted lotus centre measures at 50.8% of the art (very slightly
+       right of centre). The art is cover-scaled by height (= 100dvh) on this
+       portrait box, so nudging the bg left by 0.8dvh lands the lotus centre
+       exactly on the screen centre at every size. */
+    url("assets/bg-thai.png") calc(50% - 0.8dvh) top / cover no-repeat,
+    radial-gradient(120% 80% at 50% 30%, #3a2360 0%, #2a1850 55%, #18103a 100%);
+}
+
+/* the painted Thai art now provides sky / clouds / naga / lotus, so the old
+   CSS decor layers are hidden to avoid clashing with it */
+.bg-temple, .bg-rays, .bg-skyline, .bg-lanterns { display: none !important; }
+
+/* ---------- background layers ---------- */
+.bg-temple {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 207, 90, 0.03) 38px 40px),
+    radial-gradient(60% 40% at 50% 8%, rgba(255, 207, 90, 0.18), transparent 70%);
+  opacity: 0.9;
+}
+.bg-temple::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 46%;
+  background:
+    radial-gradient(50% 60% at 50% 100%, rgba(224, 120, 40, 0.4), transparent 72%);
+  -webkit-mask: radial-gradient(54% 90% at 50% 130%, #000 60%, transparent 72%);
+}
+.bg-rays {
+  position: absolute; inset: -20% -20% auto -20%; height: 90%; z-index: 0; pointer-events: none;
+  background: conic-gradient(from 0deg at 50% 0%,
+    rgba(255, 220, 130, 0.12) 0deg, transparent 12deg, rgba(255, 220, 130, 0.12) 24deg,
+    transparent 36deg, rgba(255, 220, 130, 0.12) 48deg, transparent 60deg,
+    rgba(255, 220, 130, 0.12) 72deg, transparent 84deg, rgba(255, 220, 130, 0.12) 96deg, transparent 108deg);
+  transform-origin: 50% 0%;
+  animation: rays-rot 60s linear infinite;
+  opacity: 0.6;
+}
+@keyframes rays-rot { to { transform: rotate(360deg); } }
+.bg-glow {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(60% 44% at 50% 42%, rgba(255, 188, 70, 0.16), transparent 70%);
+}
+.bg-lanterns, .bg-sparkles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+
+/* golden Thai temple skyline silhouette (CSS-drawn, sits low behind the reels) */
+.bg-skyline {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 42%;
+  z-index: 0; pointer-events: none; opacity: .55;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 140' preserveAspectRatio='xMidYMax meet'%3E%3Cg fill='%231d0b05'%3E%3Cpath d='M4 140 L4 92 L40 62 L76 92 L76 140 Z'/%3E%3Cpath d='M52 140 L52 108 L66 96 L80 108 L80 140 Z'/%3E%3Cpath d='M150 140 L150 100 L178 80 L206 100 L206 140 Z'/%3E%3Cpath d='M178 140 L178 80 L190 50 L200 16 L210 50 L222 80 L222 140 Z'/%3E%3Ccircle cx='200' cy='10' r='5'/%3E%3Cpath d='M194 100 L222 80 L250 100 L250 140 L194 140 Z'/%3E%3Cpath d='M324 140 L324 64 L360 64 L396 92 L396 140 Z'/%3E%3Cpath d='M324 66 L342 44 L360 66 Z'/%3E%3Crect x='0' y='126' width='400' height='14'/%3E%3C/g%3E%3C/svg%3E")
+    bottom center / 130% auto no-repeat;
+}
+
+.lantern {
+  position: absolute; font-size: 26px; opacity: 0.85;
+  filter: drop-shadow(0 0 8px rgba(255, 120, 40, 0.6));
+  animation: lantern-sway var(--sway, 5s) ease-in-out infinite alternate;
+}
+@keyframes lantern-sway {
+  from { transform: translateY(0) rotate(-5deg); }
+  to   { transform: translateY(8px) rotate(5deg); }
+}
+
+.bg-sparkle {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--gold) 40%, transparent 70%);
+  animation: spark-tw var(--spark-dur, 3s) ease-in-out var(--spark-delay, 0s) infinite;
+  opacity: var(--spark-min, 0.2);
+}
+@keyframes spark-tw {
+  0%, 100% { opacity: var(--spark-min, 0.2); transform: scale(0.7); }
+  50%      { opacity: var(--spark-max, 0.6); transform: scale(1.15); }
+}
+
+/* ---------- ways banner ---------- */
+.ways-banner {
+  display: none;   /* header banner removed */
+}
+.ways-banner-side { font-size: 26px; filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); animation: drag-bob 3s ease-in-out infinite; }
+.ways-banner-side-r { transform: scaleX(-1); }
+@keyframes drag-bob { 50% { transform: translateY(-4px); } }
+.ways-banner-side-r { animation-delay: .4s; }
+.ways-banner-inner {
+  display: flex; flex-direction: column; align-items: center; line-height: 1;
+  padding: 6px 22px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(60,12,12,.7), rgba(30,6,6,.7));
+  border: 1.5px solid rgba(255, 207, 90, 0.5);
+  box-shadow: 0 4px 18px rgba(0,0,0,.4), inset 0 0 18px rgba(255,180,60,.12);
+}
+.ways-banner-title {
+  font-family: "Noto Serif Thai", "Kanit", serif;
+  font-weight: 700; font-size: 19px;
+  background: linear-gradient(180deg, #fff6dd, var(--gold) 55%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 1px 0 rgba(140,80,0,.4);
+}
+.ways-banner-text {
+  margin-top: 2px;
+  font-weight: 800; font-size: 12px; letter-spacing: 3px;
+  color: #ffe9a8;
+  text-shadow: 0 0 8px rgba(255, 180, 60, .6);
+}
+
+/* ---------- reels ---------- */
+#reels-section {
+  position: relative; z-index: 2;
+  flex: 1 1 auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 4px 8px;
+  min-height: 0;
+}
+/* notch follows the Mahjong 4-5-5-5-5-4 tile staircase (top-left & top-right
+   corners cut by one cell). The dark fill is clipped to this shape; the gold
+   border is drawn as a full SVG outline so every edge is finished. */
+#reels-frame {
+  position: relative;
+  width: 100%;
+  max-width: 544px;
+  border-radius: 18px;
+  padding: 8px;
+  filter: drop-shadow(0 10px 22px rgba(0,0,0,.55));
+  --notch-y: 19.4%; --notch-xl: 17.7%; --notch-xr: 82.3%;
+}
+.frame-fill {
+  position: absolute; inset: 0; z-index: 0; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(58,28,16,.96), rgba(36,16,10,.96));
+  box-shadow: inset 0 0 30px rgba(255,170,60,.16);
+  clip-path: polygon(
+    0 var(--notch-y), var(--notch-xl) var(--notch-y), var(--notch-xl) 0,
+    var(--notch-xr) 0, var(--notch-xr) var(--notch-y), 100% var(--notch-y),
+    100% 100%, 0 100%);
+}
+.frame-outline {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 4; pointer-events: none; overflow: visible;
+  filter: drop-shadow(0 0 3px rgba(255,190,70,.45));
+}
+.frame-outline .fo-outer { fill: none; stroke: #7a4d15; stroke-width: 7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.frame-outline .fo-main  { fill: none; stroke: url(#fo-gold); stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.frame-outline .fo-inner { fill: none; stroke: rgba(255,228,150,.5); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.reel-frame-deco { display: none; }
+.frame-corner {
+  position: absolute; width: 26px; height: 26px;
+  border: 3px solid var(--gold);
+  filter: drop-shadow(0 0 5px rgba(255,180,60,.6));
+}
+.frame-corner-tl { top: 2px; left: 2px; border-right: none; border-bottom: none; border-radius: 14px 0 0 0; }
+.frame-corner-tr { top: 2px; right: 2px; border-left: none; border-bottom: none; border-radius: 0 14px 0 0; }
+.frame-corner-bl { bottom: 2px; left: 2px; border-right: none; border-top: none; border-radius: 0 0 0 14px; }
+.frame-corner-br { bottom: 2px; right: 2px; border-left: none; border-top: none; border-radius: 0 0 14px 0; }
+
+#reels {
+  position: relative;
+  display: flex;
+  align-items: flex-end;          /* bottom-align reels of different heights */
+  gap: 3px;
+  width: 100%;
+  border-radius: 12px;
+}
+.reel {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(48,24,14,.55), rgba(62,30,16,.55));
+}
+.strip {
+  display: flex; flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+}
+.spin-strip {
+  position: absolute; top: 0; left: 0; right: 0;
+  justify-content: flex-start;
+  will-change: transform;
+}
+
+/* ---------- tiles (cells) ---------- */
+.cell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;        /* portrait mahjong-tile shape; rows align across reels */
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9px;
+}
+.sym-wrap {
+  position: relative;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .12s ease;
+}
+/* the mahjong tile face */
+.tile {
+  position: relative;
+  width: 100%; height: 100%;
+  border-radius: 12% / 9%;
+  background:
+    linear-gradient(160deg, #fffdf6 0%, var(--tile-face) 44%, #e7ddc4 100%);
+  border: 1px solid var(--tile-edge);
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.85),
+    inset 0 -6px 10px rgba(150,130,90,.32),
+    0 4px 8px var(--tile-shadow);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.tile::after { /* glossy highlight */
+  content: ""; position: absolute; top: 4%; left: 6%; right: 40%; height: 30%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,.7), transparent);
+  opacity: .55;
+}
+.tile-glyph {
+  position: relative; z-index: 1;
+  font-size: clamp(30px, 13vw, 66px);
+  line-height: 1;
+  font-weight: 900;
+  font-family: "Noto Sans SC", "Kanit", sans-serif;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));
+}
+.tile-glyph.glyph-multi { font-size: clamp(13px, 4.6vw, 24px); letter-spacing: -1px; }
+
+/* symbol art (AutoSprite) — each pictorial symbol is a full painted mahjong
+   tile that fills the whole cell (cover). It's opaque, so it covers the CSS
+   tile face beneath; the cell's border-radius/overflow clips the corners.
+   Character tiles (萬/白/發/中) have no art and fall back to the crisp text glyph. */
+.sym-sheet {
+  position: absolute; inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  /* zoom past the painted tile's inner margin so the symbol fills the cell
+     with no cream border; tuned per symbol (their motifs have different padding) */
+  background-size: var(--symzoom, 140%);
+  z-index: 1;
+  display: none;
+}
+.cell[data-symbol="dots"]    .sym-sheet { --symzoom: 160%; }
+.cell[data-symbol="flower"]  .sym-sheet { --symzoom: 126%; }
+.cell[data-symbol="bamboo"]  .sym-sheet { --symzoom: 134%; }
+.cell[data-symbol="gold"]    .sym-sheet { --symzoom: 155%; }
+.cell[data-symbol="wild"]    .sym-sheet { --symzoom: 128%; }
+.cell[data-symbol="scatter"] .sym-sheet { --symzoom: 140%; }
+.cell.has-sheet .sym-sheet { display: block; }
+.cell.has-sheet .tile-glyph { display: none; }
+.cell.has-sheet .tile { box-shadow: none; border: none; background: none; }
+.tile-label {
+  display: none;     /* real mahjong tiles have no text labels */
+  position: absolute; bottom: 4%; left: 0; right: 0; z-index: 1;
+  text-align: center; font-size: 8px; font-weight: 700;
+  letter-spacing: .5px; color: rgba(90,60,20,.7);
+}
+
+/* suit colours */
+.cell[data-suit="green"]  .tile-glyph { color: #138a4a; }
+.cell[data-suit="red"]    .tile-glyph { color: #c41f2e; }
+.cell[data-suit="blue"]   .tile-glyph { color: #1f5fb0; }
+.cell[data-suit="teal"]   .tile-glyph { color: #0f8a86; }
+.cell[data-suit="pink"]   .tile-glyph { color: #e0568f; }
+.cell[data-suit="amber"]  .tile-glyph { color: #c8841a; }
+
+/* low tiles: warm cream/ivory face (Thai temple palette) */
+.cell.low-sym .tile {
+  background: linear-gradient(160deg, #fffdf4 0%, #f6ecd2 46%, #e9d6a8 100%);
+  border-color: #d8be84;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.9),
+    inset 0 -6px 10px rgba(170,130,60,.3),
+    0 4px 8px var(--tile-shadow);
+}
+
+/* high tiles: richer tile face */
+.cell.high-sym .tile {
+  background: linear-gradient(160deg, #fff7e0 0%, #ffe9b0 46%, #f0c862 100%);
+  border-color: var(--gold-deep);
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.9),
+    inset 0 -6px 12px rgba(180,120,20,.4),
+    0 4px 10px var(--tile-shadow);
+}
+.cell.high-sym .tile-glyph { font-size: clamp(34px, 15vw, 74px); }
+
+/* special tiles (wild / scatter) — gold lacquer */
+.cell.special-sym .tile {
+  background:
+    radial-gradient(120% 120% at 30% 20%, #fff3c4, #ffd24a 40%, #e09a16 100%);
+  border: 1.5px solid #fff0b0;
+  box-shadow:
+    inset 0 0 12px rgba(255,255,255,.6),
+    0 0 14px rgba(255, 190, 60, .7),
+    0 4px 10px var(--tile-shadow);
+}
+.cell[data-symbol="wild"] .tile-glyph,
+.cell[data-symbol="scatter"] .tile-glyph {
+  color: #7a1414;
+  text-shadow: 0 1px 0 rgba(255,240,180,.6);
+}
+.cell.special-sym .tile-label { color: #7a1414; font-size: 9px; }
+
+/* wild multiplier badge inside the wild tile */
+.tile-mult {
+  position: absolute; top: 6%; right: 6%; z-index: 2;
+  background: linear-gradient(180deg, var(--red), var(--red-deep));
+  color: #ffe9a8; font-weight: 800; font-size: 10px;
+  padding: 1px 5px; border-radius: 8px;
+  border: 1px solid #ffd98a;
+  box-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+
+/* spin blur class */
+.cell.spin-blur .sym-wrap { filter: blur(0.4px); }
+
+/* special tiles stay static — no idle float animation on the symbols */
+
+/* ---------- win cell fx ---------- */
+.cell.win-cell .sym-wrap { animation: win-pulse .5s ease-in-out infinite alternate; }
+.cell.win-cell::before {
+  content: ""; position: absolute; inset: 4%;
+  border-radius: 12%;
+  border: 2px solid var(--ring-col, var(--gold));
+  box-shadow: 0 0 14px var(--ring-glow, rgba(255,200,80,.6)), inset 0 0 10px var(--ring-glow, rgba(255,200,80,.5));
+  animation: win-ring .6s ease-in-out infinite alternate;
+  pointer-events: none; z-index: 3;
+}
+@keyframes win-pulse { to { transform: scale(1.08); } }
+@keyframes win-ring { from { opacity: .55; } to { opacity: 1; } }
+
+.cell.scatter-hit .sym-wrap { animation: scatter-bounce .5s ease-in-out infinite alternate; }
+.cell.scatter-hit .tile {
+  box-shadow: inset 0 0 12px rgba(255,255,255,.6), 0 0 22px rgba(255, 120, 40, .9), 0 4px 10px var(--tile-shadow);
+}
+@keyframes scatter-bounce { to { transform: scale(1.12) rotate(2deg); } }
+
+/* ---------- symbol dissolve (win collect) ----------
+   flash bright + pop, then shatter away (JS spawns gold shards too) */
+.cell.collecting .sym-wrap { animation: collect-zoom .52s cubic-bezier(.3,.7,.35,1) forwards; }
+@keyframes collect-zoom {
+  0%   { transform: scale(1);    filter: brightness(1); opacity: 1; }
+  22%  { transform: scale(1.2);  filter: brightness(2.4) drop-shadow(0 0 10px #fff); opacity: 1; }
+  100% { transform: scale(.12) rotate(8deg); filter: brightness(1.5); opacity: 0; }
+}
+/* gold flash bloom behind the dissolving tile */
+.cell.collecting::after {
+  content: ""; position: absolute; inset: -6%; z-index: 4; pointer-events: none;
+  border-radius: 16%;
+  background: radial-gradient(circle, rgba(255,245,200,.95), rgba(255,200,80,.45) 48%, transparent 72%);
+  animation: dissolve-flash .5s ease-out forwards;
+}
+@keyframes dissolve-flash {
+  0%   { opacity: 0; transform: scale(.55); }
+  25%  { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+/* shards / sparkles flung out as a tile shatters */
+.shard {
+  position: absolute; z-index: 26; will-change: transform, opacity;
+  background: linear-gradient(135deg, #fff6cf 0%, #ffd24a 50%, #d9921a 100%);
+  box-shadow: 0 0 6px rgba(255,212,90,.85);
+}
+.shard.spark { border-radius: 50%; background: radial-gradient(circle, #fff, #ffd24a 55%, transparent 72%); }
+
+/* ---------- mystery transform (lucky symbol swap) ---------- */
+.cell { perspective: 520px; }
+.cell.transforming { z-index: 5; }
+.cell.transform-glow .tile {
+  box-shadow:
+    0 0 22px rgba(255,210,90,.95),
+    inset 0 0 14px rgba(255,240,160,.8),
+    0 4px 10px var(--tile-shadow);
+  animation: tf-pulse .55s ease-in-out 2 alternate;
+}
+@keyframes tf-pulse {
+  to { box-shadow: 0 0 34px rgba(255,228,120,1), inset 0 0 20px rgba(255,246,190,.95), 0 4px 10px var(--tile-shadow); }
+}
+.cell.transform-glow::after {
+  content: ""; position: absolute; inset: -8%;
+  border-radius: 18%;
+  background: radial-gradient(circle, rgba(255,225,120,.5), transparent 70%);
+  z-index: 4; pointer-events: none;
+  animation: tf-halo .6s ease-out;
+}
+@keyframes tf-halo { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(1.3); } }
+
+/* ---------- mult meter ---------- */
+.mult-meter {
+  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  z-index: 6;
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 12px; border-radius: 999px;
+  background: linear-gradient(180deg, #2a0a0a, #160404);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+  opacity: 0; transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+}
+.mult-meter.show { opacity: 1; }
+.mult-meter.bump { animation: mult-bump .35s ease; }
+@keyframes mult-bump {
+  0% { transform: translateX(-50%) scale(1); }
+  40% { transform: translateX(-50%) scale(1.35); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+.mult-meter-label { font-size: 10px; font-weight: 700; color: #ffcaa0; letter-spacing: 1px; }
+.mult-meter-value {
+  font-size: 17px; font-weight: 800;
+  background: linear-gradient(180deg, #fff6dd, var(--gold));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 8px rgba(255,180,60,.5);
+}
+
+/* ---------- anticipation ---------- */
+#anticipation-overlay {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: radial-gradient(60% 60% at 85% 50%, rgba(255,140,40,.28), transparent 70%);
+  animation: antic-pulse .6s ease-in-out infinite alternate;
+}
+@keyframes antic-pulse { to { opacity: .5; } }
+#anticipation-label {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 7; padding: 4px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, var(--red), var(--red-deep));
+  border: 1.5px solid var(--gold);
+  font-weight: 800; font-size: 13px; letter-spacing: 1px;
+  animation: antic-pulse .5s ease-in-out infinite alternate;
+}
+
+/* ---------- win popup ---------- */
+#win-popup {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none;
+  opacity: 0; transform: scale(.6);
+}
+#win-popup.show { animation: wp-in .5s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes wp-in { to { opacity: 1; transform: scale(1); } }
+.win-popup-rays {
+  position: absolute; width: 240px; height: 240px;
+  background: conic-gradient(from 0deg, rgba(255,210,90,.45), transparent 18deg, rgba(255,210,90,.45) 36deg, transparent 54deg, rgba(255,210,90,.45) 72deg, transparent 90deg, rgba(255,210,90,.45) 108deg, transparent 126deg, rgba(255,210,90,.45) 144deg, transparent 162deg);
+  border-radius: 50%;
+  animation: rays-rot 8s linear infinite;
+}
+.win-popup-amount {
+  position: relative;
+  font-size: 40px; font-weight: 800;
+  background: linear-gradient(180deg, #fff7df, var(--gold) 60%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 3px 10px rgba(0,0,0,.5);
+}
+.win-popup-ways {
+  position: relative;
+  margin-top: 2px; font-size: 14px; font-weight: 700; letter-spacing: 1px;
+  color: #ffe9a8;
+}
+
+/* ---------- freespin badge ---------- */
+/* ornate red plaque badge, matches the buy/wallet panels */
+#freespin-badge {
+  position: absolute; top: 6px; right: 6px; z-index: 7;
+  width: 100px; aspect-ratio: 1024 / 782; border: none;
+  background: url("assets/buy-panel.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.5));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 9% 15% 10%; line-height: 1;
+}
+#freespin-badge span {
+  font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 9px; font-weight: 800; font-style: italic; letter-spacing: .5px;
+  background: linear-gradient(180deg, #e0fbff, #5fd6e0 50%, #1f9ab2);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1px #ffffff; paint-order: stroke fill;
+  text-shadow: 0 1px 0 #0c5a6a;
+}
+#freespin-badge b {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-size: 24px;
+  background: linear-gradient(180deg, #fffce8, #ffe97a 45%, #ffcf45 72%, #ffae28);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1.2px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 1px 0 #5a1c00;
+}
+
+/* ---------- ticker ---------- */
+#ticker-section { position: relative; z-index: 3; flex: 0 0 auto; padding: 2px 14px 4px; }
+#ticker-frame { max-width: 460px; margin: 0 auto; }
+/* slim painted Thai banner art (AutoSprite) — ornate gold frame + teal/gold fans.
+   aspect-ratio matches the image so it never distorts */
+#ticker-bar {
+  position: relative;
+  width: 100%;
+  margin-top: -28px;
+  /* lift the banner up to almost touch the reels grid. The gap below the
+     centred reels frame shrinks as the game box widens, so the lift scales
+     with box width (cqw): exact touch at phone (~375px → -47px) and at the
+     560px desktop cap (→ -6px), continuous in between. Prevents the banner
+     from riding up over the bottom tile row on wide/desktop viewports. */
+  transform: translateY(calc(22.16cqw - 130px));
+  aspect-ratio: 1020 / 216;
+  border: none; border-radius: 0;
+  background: url("assets/banner-thai.png") center / 100% 100% no-repeat;
+  display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.5));
+}
+#ticker-bar.is-win  { filter: drop-shadow(0 0 9px rgba(120,180,255,.6)) drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+#ticker-bar.is-scatter { filter: drop-shadow(0 0 9px rgba(255,150,60,.65)) drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+.ticker-chev { display: none; }
+.ticker-chev-l { left: 4px; background: repeating-linear-gradient(115deg, transparent 0 4px, rgba(255,190,70,.5) 4px 7px); }
+.ticker-chev-r { right: 4px; background: repeating-linear-gradient(-115deg, transparent 0 4px, rgba(255,190,70,.5) 4px 7px); }
+.ticker-shimmer { position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,240,190,.5) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: shimmer-move 3.2s linear infinite;
+}
+@keyframes shimmer-move { to { background-position: -220% 0; } }
+.ticker-inner {
+  position: relative; z-index: 1;
+  width: 66%; margin: 0 auto;   /* clip text to the blue panel, off the end fans */
+  text-align: center; white-space: nowrap;
+  overflow: hidden;
+}
+/* bold white text with dark outline — matches the reference banner font */
+.ticker-inner .ticker-content,
+.ticker-inner .ticker-content span {
+  font-family: "Baloo Thai 2", "Kanit", sans-serif;
+  font-weight: 800;
+  font-style: normal;
+  font-size: 17px;
+  letter-spacing: .3px;
+  background: none;
+  color: #ffffff;
+  -webkit-background-clip: border-box; background-clip: border-box;
+  -webkit-text-fill-color: #ffffff;
+  -webkit-text-stroke: 1px #163f78;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 1px rgba(4,16,46,.65), 0 2px 4px rgba(0,0,0,.4);
+}
+.ticker-scatter { -webkit-text-fill-color: #ffe27a; }   /* keep the SCATTER keyword gold */
+.ticker-scatter, .ticker-win-label, .ticker-win-amt, .ticker-meta { font-weight: 800; }
+.ticker-track { display: inline-flex; }
+.ticker-content { padding: 0 28px; }
+.ticker-inner.is-scrolling .ticker-track { animation: marquee var(--marquee-duration, 10s) linear infinite; }
+.ticker-inner.is-scrolling { padding: 0; }
+@keyframes marquee { to { transform: translateX(var(--marquee-end, -100%)); } }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: relative; z-index: 4; flex: 0 0 auto;
+  padding: 6px 14px calc(8px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 8px;
+}
+/* money bar sits centred in the gap between the LUCKY STRIKE button and the
+   spin controls. The buy button rides on a cqw offset, so the bar tracks it
+   with a matching cqw offset to stay centred from phone through desktop. */
+.hud-data { display: flex; align-items: stretch; gap: 8px; transform: translateY(calc(5.14cqw - 32.77px)); }
+/* translucent copper pills — the game background shows through (matches reference) */
+.data-pill, .data-win-wrap {
+  display: flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 11px;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255,216,150,.16), rgba(255,216,150,0) 45%),
+    linear-gradient(180deg, rgba(150,96,52,.5) 0%, rgba(104,66,36,.46) 55%, rgba(74,46,25,.46) 100%);
+  border: 1.5px solid rgba(38,22,10,.72);
+  box-shadow: inset 0 1px 1px rgba(255,216,160,.3), inset 0 -3px 7px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.3);
+  color: #41dcd2; font-family: inherit;
+}
+/* three roughly equal pills, ordered: balance · bet · WIN */
+.data-balance  { flex: 1.2 1 0; order: 1; position: relative; padding-left: 5px; }
+.data-bet      { flex: 1 1 0; order: 2; cursor: pointer; justify-content: center; }
+.data-win-wrap { flex: 1 1 0; order: 3; justify-content: center; }
+.pill-menu-btn {
+  width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+  border: 1px solid rgba(255,210,120,.5);
+  background: linear-gradient(180deg, #6e4626, #472c18);
+  display: grid; place-items: center; cursor: pointer;
+}
+.pill-menu-icon, .pill-menu-icon::before, .pill-menu-icon::after {
+  display: block; width: 13px; height: 2px; border-radius: 2px; background: var(--gold); position: relative;
+}
+.pill-menu-icon::before, .pill-menu-icon::after { content: ""; position: absolute; left: 0; }
+.pill-menu-icon::before { top: -4px; } .pill-menu-icon::after { top: 4px; }
+.pill-icon-user::before { content: "💰"; font-size: 15px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.pill-icon-chip::before { content: "🪙"; font-size: 15px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.pill-value {
+  font-family: "Baloo Thai 2", "Kanit", sans-serif;
+  font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums;
+  color: #41dcd2; text-shadow: 0 1px 1px rgba(0,28,28,.5);
+}
+/* WIN as an inline pill: small gold "WIN" badge + cyan value */
+.pill-win-label {
+  font-family: "Baloo Thai 2", "Kanit", sans-serif;
+  font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #5a3408;
+  background: linear-gradient(180deg, #ffe488, #e3a521);
+  padding: 2px 6px; border-radius: 6px; border: 1px solid #fff0b0; flex: 0 0 auto;
+}
+.data-win {
+  flex: 1 1 auto; min-width: 0; height: auto; padding: 0;
+  background: none; border: none; box-shadow: none;
+  display: flex; align-items: center; justify-content: flex-end;
+}
+.data-win-wrap.is-active { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,190,60,.5); }
+.data-win .pill-value, .data-bet .pill-value { color: #41dcd2; }
+
+/* painted Thai button art (AutoSprite) — green plaque, red-gold frame, gold ingots */
+.buy-feature-btn {
+  align-self: center;
+  order: -1;        /* sit above the money bar (swapped) */
+  margin-top: -14px;
+  /* centre the button in the gap between the banner and the money bar with
+     equal top/bottom spacing. That gap shrinks as the box widens, so the
+     offset scales with box width (cqw) — like #ticker-bar — keeping it
+     centred from phone (~375px) through the 560px desktop cap. */
+  transform: translateY(calc(11.08cqw - 68.55px));
+  border: none; cursor: pointer; font-family: inherit;
+  width: 208px; height: 66px; padding: 0; border-radius: 0;
+  background: url("assets/btn-buy.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,.45));
+  animation: bf-glow 2s ease-in-out infinite;
+  display: grid; place-items: center;
+}
+@keyframes bf-glow {
+  50% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)) drop-shadow(0 0 7px rgba(255,205,90,.6)); }
+}
+.buy-feature-btn:active { transform: scale(.95); }
+.buy-feature-btn:disabled { opacity: .5; animation: none; cursor: default; filter: grayscale(.4) drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+.buy-feature-label { display: flex; flex-direction: column; align-items: center; line-height: 1.05; gap: 1px; }
+/* bold italic gold-to-orange 3D text — matches the LUCKY STRIKE reference */
+.buy-feature-text, .buy-feature-cost {
+  font-family: "Baloo Thai 2", "Kanit", sans-serif;
+  font-weight: 800; font-style: italic;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 44%, #ffcf45 74%, #ffb22e 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1px #7a3000;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 0 #7a2600, 0 2px 0 #531900, 0 3px 3px rgba(0,0,0,.45);
+}
+.buy-feature-text { font-size: 19px; letter-spacing: .5px; }
+.buy-feature-cost { display: none; }   /* show just "LUCKY STRIKE" like the reference */
+/* free-spin mode: button shows the remaining-spins counter, stays vivid (not greyed) */
+.buy-feature-btn.is-freespin:disabled { opacity: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+.buy-feature-btn.is-freespin .buy-feature-text { font-size: 15px; letter-spacing: 1px; }
+.buy-feature-btn.is-freespin .buy-feature-cost { display: block; font-size: 13px; font-style: normal; }
+
+/* spread evenly across the full width, larger buttons (matches reference) */
+.hud-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px; }
+/* flat gold icon + thin gold ring (matches reference control bar) */
+.ctrl-btn {
+  width: 54px; height: 54px; border-radius: 50%;
+  border: 2px solid rgba(255,206,110,.85);
+  background: radial-gradient(circle, rgba(40,70,130,.22), rgba(20,40,80,.12));
+  color: #ffce5a;
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: inset 0 0 9px rgba(255,200,90,.18), 0 2px 6px rgba(0,0,0,.3);
+  transition: transform .1s;
+}
+.ctrl-btn:active { transform: scale(.92); }
+.ctrl-btn.active {
+  background: radial-gradient(circle, #ffe07a, var(--gold-deep));
+  color: #2a4a1a; border-color: #fff0b0;
+  box-shadow: 0 0 12px rgba(255,200,80,.6);
+}
+.ctrl-glyph { font-size: 26px; font-weight: 800; line-height: 1; color: inherit; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.ctrl-bet .ctrl-glyph { font-size: 32px; }
+
+/* spin button — jade gem + gold dragons (AutoSprite), rotates while spinning */
+.ctrl-spin {
+  position: relative;
+  width: 100px; height: 100px; border-radius: 50%;
+  margin: 0 -23px;   /* occupy the same layout footprint as side buttons → equal center spacing */
+  border: none; cursor: pointer; background: none; padding: 0;
+  display: grid; place-items: center;
+  transition: transform .1s;
+  filter: drop-shadow(0 4px 9px rgba(0,0,0,.45));
+}
+.ctrl-spin::before {           /* faint Thai meander ring + jade glow behind */
+  content: ""; position: absolute; inset: -7px; border-radius: 50%;
+  border: 2px dashed rgba(255,212,120,.5);
+  box-shadow: 0 0 16px rgba(90,224,180,.45), inset 0 0 10px rgba(255,210,110,.25);
+  animation: spin-ring-rot 9s linear infinite;
+}
+@keyframes spin-ring-rot { to { transform: rotate(360deg); } }
+.ctrl-spin:active { transform: scale(.94); }
+.ctrl-spin:disabled { filter: grayscale(.45) brightness(.85); }
+.spin-fx { position: relative; width: 100%; height: 100%; }
+.spin-aura { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(150,255,210,.5); opacity: 0; }
+.spin-disc {
+  position: absolute; inset: 0;
+  background: url("assets/spin-thai.png") center / contain no-repeat;
+  font-size: 0;                /* hide the old 🐘 emoji */
+}
+.ctrl-spin.spinning .spin-disc { animation: spin-rot .8s linear infinite; }
+@keyframes spin-rot { to { transform: rotate(360deg); } }
+.auto-count {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(30,8,8,.78); border-radius: 50%;
+  color: var(--gold-bright); font-size: 24px; font-weight: 800;
+}
+.auto-count.is-long { font-size: 17px; }
+.ctrl-spin.is-auto-active { box-shadow: 0 0 0 3px var(--red), 0 6px 18px rgba(255,90,40,.6); }
+
+.demo-badge { text-align: center; font-size: 10px; color: rgba(255,220,170,.55); }
+
+/* ---------- overlays shared ---------- */
+#bigwin-overlay, #totalwin-overlay, #freespin-overlay, #freespin-summary-overlay {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+}
+/* ===== BIG / MEGA / SUPER / ULTRA WIN (full-screen, AutoSprite themed) =====
+   Matches the reference: white central explosion + golden mahjong tile fan +
+   flanking dragons (revealed by tier) + gold coins + rotating ray fan. */
+.bigwin-backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(72% 58% at 50% 40%, rgba(60,150,170,.42), rgba(12,62,92,.82) 56%, rgba(4,24,40,.95) 100%);
+}
+.bw-rays {
+  position: absolute; top: 40%; left: 50%; width: 178vh; height: 178vh;
+  max-width: 1150px; max-height: 1150px; transform: translate(-50%,-50%);
+  background: conic-gradient(from 0deg,
+    rgba(255,232,150,.7), transparent 10deg, rgba(255,232,150,.7) 20deg,
+    transparent 30deg, rgba(255,232,150,.7) 40deg, transparent 50deg,
+    rgba(255,232,150,.7) 60deg, transparent 70deg, rgba(255,232,150,.7) 80deg,
+    transparent 90deg, rgba(255,232,150,.7) 100deg, transparent 110deg,
+    rgba(255,232,150,.7) 120deg, transparent 130deg, rgba(255,232,150,.7) 140deg,
+    transparent 150deg, rgba(255,232,150,.7) 160deg, transparent 170deg);
+  -webkit-mask: radial-gradient(closest-side, #000 22%, transparent 80%);
+          mask: radial-gradient(closest-side, #000 22%, transparent 80%);
+  animation: rays-rot 18s linear infinite; opacity: .8;
+}
+/* bright white-gold central explosion */
+.bw-burst {
+  position: absolute; top: 34%; left: 50%; width: 130%; aspect-ratio: 1 / 1;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,246,205,.7) 15%, rgba(255,210,110,.34) 31%, transparent 58%);
+  animation: bw-burst-pulse 2.2s ease-in-out infinite; pointer-events: none;
+}
+@keyframes bw-burst-pulse {
+  0%,100% { opacity: .82; transform: translate(-50%,-50%) scale(1); }
+  50%     { opacity: 1;   transform: translate(-50%,-50%) scale(1.07); }
+}
+/* flanking dragons — hidden, revealed per tier */
+.bw-dragon {
+  position: absolute; top: 3%; width: 60%; max-width: 350px; aspect-ratio: 1 / 1;
+  background: url("assets/win-sidedragon.png") center top / contain no-repeat;
+  filter: drop-shadow(0 4px 16px rgba(120,70,0,.5));
+  opacity: 0; transition: opacity .45s ease;
+}
+.bw-dragon-r { right: -8%; }
+.bw-dragon-l { left: -8%; transform: scaleX(-1); }
+/* golden mahjong tile fan centerpiece */
+.bw-tiles {
+  position: absolute; top: 8%; left: 50%; width: 60%; max-width: 320px; aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  background: url("assets/win-tiles.png") center top / contain no-repeat;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.45));
+  animation: bw-tiles-bob 3s ease-in-out infinite; z-index: 1;
+}
+@keyframes bw-tiles-bob { 50% { transform: translateX(-50%) translateY(-8px); } }
+.bw-coins {
+  position: absolute; bottom: 1%; left: 50%; width: 98%; max-width: 500px; aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  background: url("assets/win-coins.png") center bottom / contain no-repeat;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.5));
+  animation: tw-coin-bob 3s ease-in-out infinite; pointer-events: none; z-index: 1;
+}
+.bigwin-sparks, .totalwin-sparks, .fsx-sparks { position: absolute; inset: 0; pointer-events: none; }
+.bigwin-spark {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--gold) 50%, transparent 70%);
+  animation: spark-tw 1.6s ease-in-out infinite;
+}
+/* erupting gold-coin shower (JS-spawned), sits in front of art, behind text */
+.bw-coinfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.bw-coin {
+  position: absolute; width: var(--sz,26px); height: var(--sz,26px); border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff6cf 0%, #ffd24a 44%, #d9921a 76%, #a8650c 100%);
+  box-shadow: inset 0 0 0 2px rgba(255,242,184,.65), inset 0 -3px 5px rgba(140,84,8,.5), 0 2px 5px rgba(0,0,0,.45);
+  will-change: transform, opacity;
+}
+.bw-coin::after {
+  content: ""; position: absolute; inset: 32%; border-radius: 3px;
+  border: 2px solid rgba(150,90,10,.55);
+}
+#bigwin-content {
+  position: absolute; top: 45%; left: 50%; transform: translateX(-50%); width: 100%;
+  z-index: 2; display: flex; flex-direction: column; align-items: center;
+}
+.bigwin-hero { display: none; }
+@keyframes hero-bob { 50% { transform: translateY(-10px) scale(1.06); } }
+#bigwin-title {
+  font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 50px; font-weight: 800; font-style: italic; letter-spacing: 1px;
+  background: linear-gradient(180deg, #e6ffed 0%, #66e391 45%, #1f9a52 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2.2px #0c5a2c; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #07401f, 0 4px 12px rgba(0,0,0,.5);
+}
+#bigwin-title.tier-pop { animation: tier-pop .5s cubic-bezier(.2,1.5,.4,1); }
+@keyframes tier-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+#bigwin-amount {
+  margin-top: 2px; font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 64px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 42%, #ffcf45 72%, #ffae28 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5a1c00, 0 4px 3px rgba(0,0,0,.4), 0 0 22px rgba(255,190,60,.5);
+}
+#bigwin-amount.bump, .totalwin-amount.bump, .fss-amount.bump { animation: amount-bump .25s ease; }
+@keyframes amount-bump { 40% { transform: scale(1.12); } }
+.bigwin-sub {
+  margin-top: 4px; min-height: 18px;
+  font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: 3px;
+  text-transform: uppercase; color: #ffe9a8;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 10px rgba(255,190,60,.55);
+}
+/* tier escalation: dragons reveal, explosion + backdrop intensify */
+#bigwin-overlay.is-mega  .bw-dragon-r,
+#bigwin-overlay.is-super .bw-dragon-r,
+#bigwin-overlay.is-ultra .bw-dragon-r { opacity: .95; }
+#bigwin-overlay.is-super .bw-dragon-l,
+#bigwin-overlay.is-ultra .bw-dragon-l { opacity: .95; }
+#bigwin-overlay.is-super .bw-burst,
+#bigwin-overlay.is-ultra .bw-burst { width: 145%; }
+#bigwin-overlay.is-ultra .bigwin-backdrop { background: radial-gradient(72% 58% at 50% 40%, rgba(255,190,70,.5), rgba(126,64,8,.85) 56%, rgba(40,18,4,.96) 100%); }
+#bigwin-overlay.is-ultra .bw-rays { opacity: 1; }
+
+/* ===== TOTAL WIN (full-screen gold, dragon + coins) ===== */
+.totalwin-backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(72% 60% at 50% 40%, #ffe07a 0%, #f2ad22 44%, #ba720d 80%, #6e3f06 100%);
+}
+.tw-rays {
+  position: absolute; top: 40%; left: 50%; width: 180vh; height: 180vh;
+  max-width: 1200px; max-height: 1200px; transform: translate(-50%,-50%);
+  background: conic-gradient(from 0deg,
+    rgba(255,255,225,.65), transparent 12deg, rgba(255,255,225,.65) 24deg,
+    transparent 36deg, rgba(255,255,225,.65) 48deg, transparent 60deg,
+    rgba(255,255,225,.65) 72deg, transparent 84deg, rgba(255,255,225,.65) 96deg,
+    transparent 108deg, rgba(255,255,225,.65) 120deg, transparent 132deg);
+  -webkit-mask: radial-gradient(closest-side, #000 28%, transparent 75%);
+          mask: radial-gradient(closest-side, #000 28%, transparent 75%);
+  animation: rays-rot 20s linear infinite; opacity: .55; mix-blend-mode: screen;
+}
+.tw-dragon {
+  position: absolute; top: -1%; left: 50%; width: 98%; max-width: 540px;
+  transform: translateX(-50%); aspect-ratio: 1 / 1;
+  background: url("assets/win-dragon.png") center top / contain no-repeat;
+  filter: drop-shadow(0 4px 20px rgba(120,70,0,.5));
+  animation: tw-dragon-float 4.5s ease-in-out infinite;
+}
+@keyframes tw-dragon-float { 50% { transform: translateX(-50%) translateY(-12px); } }
+.tw-coins {
+  position: absolute; bottom: -6%; left: 50%; width: 122%; max-width: 680px;
+  transform: translateX(-50%); aspect-ratio: 1 / 1;
+  background: url("assets/win-coins.png") center bottom / contain no-repeat;
+  animation: tw-coin-bob 3.4s ease-in-out infinite;
+}
+@keyframes tw-coin-bob { 50% { transform: translateX(-50%) translateY(-6px); } }
+.totalwin-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; margin-top: 30%; }
+.totalwin-title {
+  font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 40px; font-weight: 800; font-style: italic; letter-spacing: 1px;
+  background: linear-gradient(180deg, #d8fff2 0%, #58e2c2 45%, #1c9e98 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #0c5a52; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #073f3a, 0 4px 10px rgba(0,0,0,.4);
+}
+.totalwin-amount {
+  margin-top: 2px; font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-size: 58px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 42%, #ffcf45 72%, #ffae28 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5a1c00, 0 4px 3px rgba(0,0,0,.4), 0 0 22px rgba(255,190,60,.5);
+}
+.tw-collect {
+  margin-top: 20px; padding: 0 48px; height: 50px;
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 2px;
+  color: #ffe9a8; cursor: pointer;
+  border: 2px solid #ffd98a; border-radius: 999px;
+  background: linear-gradient(180deg, #d6263b, #8c1320);
+  box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 1px 2px rgba(255,255,255,.3);
+  animation: collect-pulse 1.4s ease-in-out infinite;
+}
+.tw-collect:active { transform: scale(.95); }
+@keyframes collect-pulse { 50% { box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 20px rgba(255,200,90,.75), inset 0 1px 2px rgba(255,255,255,.3); } }
+
+/* ===== free spin overlays (full-screen, AutoSprite themed) ===== */
+.fs-bg { position: absolute; inset: 0; }
+.fs-bg-teal { background: radial-gradient(82% 60% at 50% 30%, #44c0a2 0%, #218f88 42%, #0c5a5e 78%, #06343a 100%); }
+/* keep old class names alive as the teal sky (both overlays share it) */
+.fsx-bg-intro, .fsx-bg-summary { background: radial-gradient(82% 60% at 50% 30%, #44c0a2 0%, #218f88 42%, #0c5a5e 78%, #06343a 100%); }
+.fs-dragon {
+  position: absolute; top: -2%; left: 50%; width: 118%; max-width: 660px; aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  background: url("assets/fs-dragon.png") center top / contain no-repeat;
+  filter: drop-shadow(0 6px 26px rgba(0,0,0,.4));
+  animation: tw-dragon-float 5s ease-in-out infinite;
+}
+.fs-coins {
+  position: absolute; bottom: -4%; left: 50%; width: 122%; max-width: 700px; aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  background: url("assets/win-coins.png") center bottom / contain no-repeat;
+  filter: drop-shadow(0 -2px 16px rgba(0,0,0,.35)); pointer-events: none;
+}
+.fs-green {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px;
+  background: linear-gradient(180deg, #9ff3b4 0%, #34c06e 48%, #14894a 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #f2ffe8; paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(8,58,30,.45), 0 3px 8px rgba(0,0,0,.3);
+}
+.fs-gold-num {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 42%, #ffcf45 72%, #ffae28 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5a1c00, 0 4px 3px rgba(0,0,0,.4), 0 0 22px rgba(255,190,60,.5);
+}
+.fsx-content { position: absolute; top: 27%; left: 50%; transform: translateX(-50%); width: 100%; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+.fss-content { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); width: 100%; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+.fsx-won, .fss-won { font-size: 40px; }
+.fsx-plaque {
+  position: relative; display: grid; place-items: center;
+  width: 70%; max-width: 340px; aspect-ratio: 1 / 1; margin: -7% 0 -6%;
+  background: url("assets/fs-plaque.png") center / contain no-repeat;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.45));
+  animation: fs-plaque-pop .5s cubic-bezier(.2,1.5,.4,1);
+}
+@keyframes fs-plaque-pop { 0% { transform: scale(.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.fsx-count { font-size: 90px; }
+.fsx-title { font-size: 40px; margin-top: 2px; }
+.fsx-sub { margin-top: 10px; font-size: 13px; color: #d9fff0; font-weight: 600; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.fss-amount { font-size: 66px; }
+.fss-credits { font-size: 34px; margin-top: 2px; }
+.fss-label { font-size: 15px; color: #d9fff0; font-weight: 700; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.fss-label b { color: #fff; font-size: 19px; }
+.fss-title { font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #d9fff0; }
+.fs-start {
+  position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); z-index: 3;
+  padding: 0 64px; height: 58px;
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-size: 25px; font-weight: 800; font-style: italic; letter-spacing: 3px;
+  color: #fff7e0; cursor: pointer;
+  border: 2.5px solid #ffd98a; border-radius: 14px;
+  background: linear-gradient(180deg, #e23b3b 0%, #b21e22 55%, #8c1320 100%);
+  box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.3), inset 0 -4px 8px rgba(90,8,10,.6);
+  text-shadow: 0 1px 0 #6a0f12, 0 2px 4px rgba(0,0,0,.4);
+  animation: collect-pulse 1.4s ease-in-out infinite;
+}
+.fs-start:active { transform: translateX(-50%) scale(.96); }
+
+/* ---------- wallet menu ---------- */
+#wallet-menu-overlay, #rules-overlay, #history-overlay,
+#bet-options-overlay, #paytable-overlay, #auto-spin-overlay, #buyfeature-overlay, #settings-overlay {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+}
+.wallet-menu-backdrop, .wallet-sub-backdrop, .sheet-backdrop,
+.paytable-backdrop, .auto-spin-backdrop, .buyfeature-backdrop {
+  position: absolute; inset: 0; background: rgba(6,2,2,.74);
+}
+.wallet-menu-panel {
+  position: relative; z-index: 1;
+  width: min(94%, 430px); aspect-ratio: 1024 / 782;
+  background: url("assets/buy-panel.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 16px 40px rgba(0,0,0,.6));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 11% 14% 12%; text-align: center;
+}
+.wallet-menu-close, .wallet-sub-close, .paytable-close-x,
+#bet-options-close, #auto-spin-close, #buyfeature-close {
+  position: absolute; top: 10px; right: 12px;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgba(255,207,90,.4); background: #2a0a0a; color: var(--gold-bright);
+  font-size: 20px; cursor: pointer; line-height: 1;
+}
+.wallet-menu-avatar {
+  width: 46px; height: 46px; border-radius: 50%; margin: 0 auto;
+  display: grid; place-items: center; font-size: 24px;
+  background: radial-gradient(circle, #ffe07a, var(--gold-deep));
+  border: 2px solid #fff0b0; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+.wallet-menu-body { text-align: center; margin: 5px 0 9px; }
+.wallet-menu-label { font-size: 11px; color: #ffe2b4; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+.wallet-menu-balance {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-size: 30px; line-height: 1.1;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 44%, #ffcf45 72%, #ffae28 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1.4px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5a1c00, 0 0 18px rgba(255,190,60,.4);
+}
+.wallet-menu-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; }
+.wallet-action {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  padding: 6px 2px; border-radius: 10px;
+}
+.wallet-action:active { background: rgba(0,0,0,.2); }
+.wallet-action-icon { font-size: 22px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.wallet-action.is-muted { opacity: .45; }
+.wallet-action-label { font-size: 10px; font-weight: 700; color: #ffe9c0; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+
+/* sub panels (rules / history) */
+.wallet-sub-panel {
+  position: relative; z-index: 1; width: min(92%, 420px);
+  max-height: 80vh; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #2c0d0d, #1a0606);
+  border: 2px solid var(--gold-deep); border-radius: 18px;
+  box-shadow: 0 16px 50px rgba(0,0,0,.6);
+}
+.wallet-sub-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid rgba(255,207,90,.2);
+}
+.wallet-sub-header h2 { margin: 0; font-size: 18px; color: var(--gold-bright); }
+.wallet-sub-close { position: static; }
+.wallet-sub-body { padding: 16px 20px; overflow-y: auto; }
+.wallet-sub-body p { margin: 0 0 10px; font-size: 13.5px; color: #ffe9d0; line-height: 1.5; }
+.wallet-history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border-radius: 10px; background: rgba(255,207,90,.07);
+  font-size: 13px;
+}
+.history-row b { color: var(--gold-bright); }
+
+/* ---------- bet sheet ---------- */
+#bet-options-sheet, #auto-spin-sheet {
+  position: relative; z-index: 1; width: min(94%, 460px);
+  background: linear-gradient(180deg, #2c0d0d, #180505);
+  border: 2px solid var(--gold-deep); border-radius: 20px;
+  padding: 16px; box-shadow: 0 16px 50px rgba(0,0,0,.6);
+}
+.sheet-header, .auto-spin-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.sheet-header h2, .auto-spin-header h2 { margin: 0; font-size: 18px; color: var(--gold-bright); }
+.sheet-header button, .auto-spin-header button {
+  position: static; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgba(255,207,90,.4); background: #2a0a0a; color: var(--gold-bright);
+  font-size: 20px; cursor: pointer;
+}
+.sheet-labels { display: flex; justify-content: space-between; padding: 0 6px; margin-bottom: 4px; }
+.sheet-labels span { flex: 1; text-align: center; font-size: 10px; color: #ffcaa0; }
+.sheet-labels .lbl-amt { color: var(--gold-bright); font-weight: 700; }
+.sheet-pickers { position: relative; height: 120px; overflow: hidden; border-radius: 12px; background: rgba(0,0,0,.3); }
+.pick-highlight {
+  position: absolute; top: 50%; left: 6px; right: 6px; height: 40px; transform: translateY(-50%);
+  border-top: 1.5px solid var(--gold); border-bottom: 1.5px solid var(--gold);
+  background: rgba(255,207,90,.08); pointer-events: none; z-index: 2; border-radius: 6px;
+}
+.pick-formula { display: flex; align-items: center; height: 100%; }
+.pick-col { flex: 1; height: 100%; position: relative; overflow: hidden; cursor: pointer; }
+.pick-amt { flex: 1.3; }
+.pick-scroll { position: absolute; left: 0; right: 0; top: 0; transition: transform .2s; }
+.pick-item { height: 40px; display: grid; place-items: center; font-size: 15px; color: rgba(255,235,200,.45); }
+.pick-item.active { color: #fff; font-weight: 800; font-size: 17px; }
+.pick-sep { color: var(--gold); font-weight: 700; padding: 0 2px; z-index: 3; }
+.sheet-actions { display: flex; gap: 10px; margin: 12px 0 10px; }
+.sheet-actions button {
+  flex: 1; height: 44px; border-radius: 12px; border: 1.5px solid var(--gold-deep);
+  font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  background: linear-gradient(180deg, #3a1111, #220707); color: #ffe9c0;
+}
+#bet-confirm-btn { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: #4a1500; border-color: #fff0b0; }
+.sheet-status, .auto-spin-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.status-pill {
+  display: flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(255,207,90,.3); font-size: 13px; font-weight: 700;
+}
+.status-logo {
+  background: radial-gradient(circle, #ffe07a, var(--gold-deep)); color: #4a1500;
+  font-family: "Noto Sans SC", serif; font-size: 16px; padding: 5px 14px;
+}
+
+/* ---------- bet options (ornate red panel, matches buy dialog) ---------- */
+#bet-options-sheet {
+  width: min(95%, 460px); aspect-ratio: 1024 / 884;
+  background: url("assets/buy-panel.png") center / 100% 100% no-repeat;
+  border: none; border-radius: 0; box-shadow: none;
+  filter: drop-shadow(0 16px 40px rgba(0,0,0,.6));
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 9% 12% 9%;
+}
+#bet-options-sheet .sheet-header { justify-content: space-between; margin-bottom: 8px; }
+#bet-options-sheet .sheet-header h2 {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px;
+  font-size: clamp(17px, 5.6vw, 24px);
+  background: linear-gradient(180deg, #e0fbff 0%, #67d9e6 46%, #1f9ab2 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1.6px #ffffff; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #0c5a6a, 0 3px 6px rgba(0,0,0,.4);
+}
+#bet-options-sheet .sheet-labels span { color: #ffdca0; font-weight: 700; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+#bet-options-sheet .sheet-labels .lbl-amt { color: #ffe97a; }
+#bet-options-sheet .sheet-pickers { background: rgba(30,6,6,.55); border: 1px solid rgba(255,207,90,.25); }
+#bet-options-sheet .pick-item.active { color: #fff; }
+#bet-options-sheet .sheet-actions button {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; border-color: #ffd98a;
+  background: linear-gradient(180deg, #d24a3a, #8c1320); color: #ffe6c0;
+}
+#bet-options-sheet #bet-confirm-btn {
+  background: linear-gradient(180deg, #fffce8, #ffd24a 55%, #d99a23); color: #5a1500;
+  border-color: #fff0b0; text-shadow: 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ---------- auto spin (ornate red panel, matches buy dialog) ---------- */
+#auto-spin-sheet {
+  width: min(94%, 440px); aspect-ratio: 1024 / 782;
+  background: url("assets/buy-panel.png") center / 100% 100% no-repeat;
+  border: none; border-radius: 0; box-shadow: none;
+  filter: drop-shadow(0 16px 40px rgba(0,0,0,.6));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 9% 13% 10%;
+}
+.auto-spin-header { justify-content: center; margin-bottom: 4px; width: 100%; }
+.auto-spin-header h2 {
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px;
+  font-size: clamp(18px, 6vw, 26px);
+  background: linear-gradient(180deg, #e0fbff 0%, #67d9e6 46%, #1f9ab2 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1.8px #ffffff; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #0c5a6a, 0 3px 6px rgba(0,0,0,.4);
+}
+.auto-spin-label { text-align: center; font-size: 12px; color: #ffe2b4; letter-spacing: 1px; margin: 2px 0 9px; font-weight: 700; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+.auto-spin-options { display: flex; gap: 6px; justify-content: center; margin-bottom: 11px; flex-wrap: nowrap; width: 100%; }
+.auto-opt {
+  flex: 1 1 0; min-width: 0; height: 40px; border-radius: 10px; cursor: pointer;
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-size: 15px;
+  border: 1.5px solid #d99a23; background: rgba(60,12,12,.5); color: #ffe9c0;
+}
+.auto-opt.active { background: linear-gradient(180deg, #3fce9a, #11785a); color: #fffbe8; border-color: #ffd98a; }
+.auto-spin-start {
+  width: 100%; height: 46px; border-radius: 12px; margin-bottom: 10px; cursor: pointer;
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 1px;
+  border: 2px solid #ffd98a; background: linear-gradient(180deg, #3fce9a, #11785a); color: #fffbe8;
+  text-shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+
+/* ---------- paytable ---------- */
+#paytable-panel {
+  position: relative; z-index: 1; width: min(94%, 480px); max-height: 86vh; overflow-y: auto;
+  background: linear-gradient(180deg, #2c0d0d, #180505);
+  border: 2px solid var(--gold-deep); border-radius: 20px; padding: 18px;
+  box-shadow: 0 16px 50px rgba(0,0,0,.6);
+}
+.paytable-heading { text-align: center; margin: 4px 0 14px; font-size: 20px; color: var(--gold-bright); }
+.paytable-close-x { position: absolute; top: 12px; right: 14px; }
+#paytable-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.paytable-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: rgba(255,207,90,.06); border: 1px solid rgba(255,207,90,.2); border-radius: 12px;
+}
+.paytable-item-special { background: rgba(255,170,40,.12); border-color: rgba(255,190,60,.4); }
+.paytable-sym-wrap { width: 46px; height: 56px; flex: 0 0 auto; }
+.paytable-sym-wrap .cell { width: 100%; height: 100%; }
+.paytable-pays { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.paytable-pay-row { display: flex; gap: 8px; }
+.paytable-count { color: #ffcaa0; width: 16px; font-weight: 700; }
+.paytable-count::after { content: "×"; }
+.paytable-val { color: #fff; font-weight: 700; }
+.paytable-info { font-weight: 700; color: var(--gold-bright); font-size: 13px; }
+.paytable-info-sub { font-size: 11px; color: #ffd9b0; }
+
+/* ---------- buy feature ---------- */
+/* ===== buy free spins (ornate red panel, AutoSprite) ===== */
+#buyfeature-sheet {
+  position: relative; z-index: 1; width: min(94%, 430px);
+  aspect-ratio: 1024 / 782;
+  background: url("assets/buy-panel.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 16px 40px rgba(0,0,0,.6));
+  text-align: center;
+}
+.bf-inner {
+  position: absolute; inset: 13% 12% 14%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.bf-title {
+  margin: 0; font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-weight: 800; font-style: italic; letter-spacing: 1px;
+  font-size: clamp(20px, 7.2vw, 30px);
+  background: linear-gradient(180deg, #e0fbff 0%, #67d9e6 46%, #1f9ab2 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 2px #ffffff; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #0c5a6a, 0 3px 7px rgba(0,0,0,.4);
+}
+.bf-cost-row {
+  display: flex; flex-direction: column; align-items: center; line-height: 1;
+  margin: 4% 0 2%;
+}
+.bf-cost-label { font-size: clamp(10px, 3.4vw, 13px); font-weight: 700; letter-spacing: 3px; color: #ffdca0; text-transform: uppercase; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+.bf-cost {
+  margin-top: 3px; font-family: "Baloo Thai 2","Kanit",sans-serif;
+  font-weight: 800; font-size: clamp(28px, 9.4vw, 42px); font-variant-numeric: tabular-nums; line-height: 1;
+  background: linear-gradient(180deg, #fffce8 0%, #ffe97a 42%, #ffcf45 72%, #ffae28 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: 1.6px #7a2600; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5a1c00, 0 3px 3px rgba(0,0,0,.4);
+}
+.bf-desc { font-size: clamp(10px, 3.2vw, 12.5px); color: #ffe2b4; margin: 0 4%; line-height: 1.35; font-weight: 600; text-shadow: 0 1px 2px rgba(80,10,10,.7); }
+.bf-desc b { color: #ffe27a; font-size: 1.25em; }
+.bf-actions { display: flex; gap: 5%; justify-content: center; width: 100%; margin-top: 7%; }
+/* gold-framed hexagonal plaque buttons */
+.bf-btn {
+  --hex: polygon(11% 0, 89% 0, 100% 50%, 89% 100%, 11% 100%, 0 50%);
+  flex: 1 1 0; max-width: 46%; height: clamp(40px, 12vw, 50px);
+  padding: 2.5px; border: none; cursor: pointer; background: none;
+  clip-path: var(--hex);
+  background: linear-gradient(180deg, #ffe9a8, #d99a23 60%, #a8740f);
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,.4));
+}
+.bf-btn > span {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  clip-path: var(--hex);
+  font-family: "Baloo Thai 2","Kanit",sans-serif; font-weight: 800; letter-spacing: 1px;
+  font-size: clamp(15px, 4.6vw, 19px);
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
+}
+.bf-btn:active { transform: scale(.95); }
+.bf-btn-cancel > span { background: linear-gradient(180deg, #d24a3a, #8c1320); color: #ffe6c0; }
+.bf-btn-buy > span { background: linear-gradient(180deg, #3fce9a, #11785a); color: #fffbe8; }
+
+/* ---------- settings ---------- */
+#settings-panel {
+  position: relative; z-index: 1; width: min(90%, 360px);
+  background: linear-gradient(180deg, #2c0d0d, #180505);
+  border: 2px solid var(--gold-deep); border-radius: 18px; padding: 20px;
+}
+#settings-panel h2 { margin: 0 0 14px; font-size: 18px; color: var(--gold-bright); text-align: center; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+.toggle { position: relative; width: 60px; height: 30px; border-radius: 999px; border: none; cursor: pointer; background: #3a1111; }
+.toggle.on { background: var(--jade-deep); }
+.toggle-knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; }
+.toggle.on .toggle-knob { left: 33px; }
+.toggle-txt { position: absolute; top: 7px; left: 10px; font-size: 10px; font-weight: 700; color: #fff; }
+.toggle.on .toggle-txt { left: auto; right: 10px; }
+.panel-btn {
+  padding: 8px 16px; border-radius: 10px; border: 1.5px solid var(--gold-deep);
+  background: #2a0a0a; color: #ffe9c0; font-family: inherit; font-weight: 700; cursor: pointer;
+}
+.panel-btn-main { width: 100%; margin-top: 14px; background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: #4a1500; }
+
+/* ---------- coins / sparks layer ---------- */
+#coin-layer { position: absolute; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+.coin { position: absolute; font-size: 22px; will-change: transform; }
+.collect-spark {
+  position: absolute; width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--spark-col, var(--gold)) 55%, transparent 72%);
+  will-change: transform; z-index: 26;
+}
+
+@media (max-height: 680px) {
+  .ways-banner { padding: 4px 10px 0; }
+  .ways-banner-title { font-size: 16px; }
+  .ctrl-spin { width: 68px; height: 68px; }
+  .ctrl-btn { width: 42px; height: 42px; }
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div class="bg-temple" aria-hidden="true"></div>
+  <div class="bg-rays" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-lanterns" id="bg-lanterns" aria-hidden="true"></div>
+  <div class="bg-skyline" aria-hidden="true"></div>
+  <div class="bg-sparkles" id="bg-sparkles" aria-hidden="true"></div>
+
+  <header class="ways-banner">
+    <span class="ways-banner-side ways-banner-side-l" aria-hidden="true">🐘</span>
+    <span class="ways-banner-inner">
+      <span class="ways-banner-title">มังกรไพ่นกกระจอก</span>
+      <span class="ways-banner-text">10,000 WAYS</span>
+    </span>
+    <span class="ways-banner-side ways-banner-side-r" aria-hidden="true">🐘</span>
+  </header>
+
+  <section id="reels-section">
+    <div id="reels-frame">
+      <div class="frame-fill" aria-hidden="true"></div>
+      <svg class="frame-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="fo-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff0b8"/>
+            <stop offset=".5" stop-color="#ffcf5a"/>
+            <stop offset="1" stop-color="#d99a23"/>
+          </linearGradient>
+        </defs>
+        <path class="fo-outer" d="M0.5 19.4 L17.7 19.4 L17.7 0.5 L82.3 0.5 L82.3 19.4 L99.5 19.4 L99.5 99.5 L0.5 99.5 Z"/>
+        <path class="fo-main"  d="M0.5 19.4 L17.7 19.4 L17.7 0.5 L82.3 0.5 L82.3 19.4 L99.5 19.4 L99.5 99.5 L0.5 99.5 Z"/>
+        <path class="fo-inner" d="M3.5 22.2 L20.5 22.2 L20.5 3.5 L79.5 3.5 L79.5 22.2 L96.5 22.2 L96.5 96.5 L3.5 96.5 Z"/>
+      </svg>
+      <div class="reel-frame-deco" aria-hidden="true">
+        <span class="frame-corner frame-corner-tl"></span>
+        <span class="frame-corner frame-corner-tr"></span>
+        <span class="frame-corner frame-corner-bl"></span>
+        <span class="frame-corner frame-corner-br"></span>
+      </div>
+      <div class="mult-meter" id="mult-meter" aria-hidden="true">
+        <span class="mult-meter-label">WIN</span>
+        <span class="mult-meter-value" id="mult-meter-value">x1</span>
+      </div>
+      <div id="reels">
+        <div class="reel reel-short" id="reel0"><div class="strip"></div></div>
+        <div class="reel" id="reel1"><div class="strip"></div></div>
+        <div class="reel" id="reel2"><div class="strip"></div></div>
+        <div class="reel" id="reel3"><div class="strip"></div></div>
+        <div class="reel" id="reel4"><div class="strip"></div></div>
+        <div class="reel reel-short" id="reel5"><div class="strip"></div></div>
+      </div>
+      <div id="anticipation-overlay" class="hidden" aria-hidden="true"></div>
+      <div id="anticipation-label" class="hidden">ลุ้น SCATTER!</div>
+      <div id="win-popup" class="hidden" aria-hidden="true">
+        <div class="win-popup-rays" aria-hidden="true"></div>
+        <div class="win-popup-amount" id="win-popup-amount">0.00</div>
+        <div class="win-popup-ways" id="win-popup-ways">1 WAY WON!</div>
+      </div>
+      <div id="freespin-badge" class="hidden" aria-live="polite">
+        <span>FREE SPIN</span>
+        <b id="freespin-remaining">12</b>
+      </div>
+    </div>
+  </section>
+
+  <section id="ticker-section">
+    <div id="ticker-frame">
+      <div id="ticker-bar">
+        <div class="ticker-chev ticker-chev-l" aria-hidden="true"></div>
+        <div class="ticker-chev ticker-chev-r" aria-hidden="true"></div>
+        <div class="ticker-shimmer" id="ticker-shimmer" aria-hidden="true"></div>
+        <div class="ticker-inner" id="ticker-text">
+          เก็บ <span class="ticker-scatter">SCATTER</span> 3 ตัวขึ้นไป รับฟรีสปิน 12 ครั้ง · ตัวคูณสะสมไม่รีเซ็ต!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer id="hud">
+    <div class="hud-data">
+      <div class="data-pill data-balance" id="balance-pill" role="button" tabindex="0" title="Cash Wallet">
+        <button class="pill-menu-btn" id="menu-btn" type="button" title="เมนู" aria-label="เมนู">
+          <span class="pill-menu-icon" aria-hidden="true"></span>
+        </button>
+        <span class="pill-icon pill-icon-user" aria-hidden="true"></span>
+        <span class="pill-value" id="balance">10,000.00</span>
+      </div>
+      <div class="data-win-wrap">
+        <span class="pill-win-label">WIN</span>
+        <div class="data-pill data-win">
+          <span class="pill-value" id="win-amount">0.00</span>
+        </div>
+      </div>
+      <button class="data-pill data-bet" id="bet-info-btn" type="button" title="ตัวเลือกเดิมพัน">
+        <span class="pill-value" id="bet">12.00</span>
+        <span class="pill-icon pill-icon-chip" aria-hidden="true"></span>
+      </button>
+    </div>
+    <button class="buy-feature-btn" id="buy-feature-btn" type="button" title="ซื้อฟรีสปิน">
+      <span class="buy-feature-label">
+        <span class="buy-feature-text">LUCKY STRIKE</span>
+        <span class="buy-feature-cost" id="buy-feature-cost">฿0</span>
+      </span>
+    </button>
+    <div class="hud-controls">
+      <button class="ctrl-btn" id="turbo-btn" type="button" title="Turbo">
+        <span class="ctrl-glyph">⚡</span>
+      </button>
+      <button class="ctrl-btn ctrl-bet" id="bet-down" type="button" title="ลดเดิมพัน">
+        <span class="ctrl-glyph">−</span>
+      </button>
+      <button class="ctrl-spin" id="spin-btn" type="button" title="หมุน">
+        <span class="spin-fx" aria-hidden="true">
+          <span class="spin-aura"></span>
+          <span class="spin-disc">🐘</span>
+        </span>
+        <span class="auto-count hidden" id="auto-count" aria-hidden="true">0</span>
+      </button>
+      <button class="ctrl-btn ctrl-bet" id="bet-up" type="button" title="เพิ่มเดิมพัน">
+        <span class="ctrl-glyph">+</span>
+      </button>
+      <button class="ctrl-btn" id="auto-btn" type="button" title="Auto Spin">
+        <span class="ctrl-glyph">A</span>
+      </button>
+    </div>
+    <div class="demo-badge">เพื่อความบันเทิง · ไม่ใช้เงินจริง</div>
+  </footer>
+
+  <!-- Big Win -->
+  <div id="bigwin-overlay" class="hidden" aria-hidden="true">
+    <div class="bigwin-backdrop" aria-hidden="true"></div>
+    <div class="bw-rays" aria-hidden="true"></div>
+    <div class="bw-burst" aria-hidden="true"></div>
+    <div class="bw-dragon bw-dragon-l" aria-hidden="true"></div>
+    <div class="bw-dragon bw-dragon-r" aria-hidden="true"></div>
+    <div class="bw-tiles" aria-hidden="true"></div>
+    <div class="bw-coins" aria-hidden="true"></div>
+    <div class="bw-coinfx" id="bigwin-coinfx" aria-hidden="true"></div>
+    <div class="bigwin-sparks" id="bigwin-sparks" aria-hidden="true"></div>
+    <div id="bigwin-content">
+      <div id="bigwin-hero" class="bigwin-hero"></div>
+      <div id="bigwin-title">BIG WIN!</div>
+      <div id="bigwin-amount">0</div>
+      <div id="bigwin-sub" class="bigwin-sub"></div>
+    </div>
+  </div>
+
+  <!-- Total Win -->
+  <div id="totalwin-overlay" class="hidden" aria-hidden="true">
+    <div class="totalwin-backdrop" aria-hidden="true"></div>
+    <div class="tw-rays" aria-hidden="true"></div>
+    <div class="tw-dragon" aria-hidden="true"></div>
+    <div class="tw-coins" aria-hidden="true"></div>
+    <div class="totalwin-sparks" id="totalwin-sparks" aria-hidden="true"></div>
+    <div class="totalwin-content">
+      <div class="totalwin-title">TOTAL WIN</div>
+      <div class="totalwin-amount" id="totalwin-amount">฿0</div>
+      <button class="tw-collect" id="totalwin-collect" type="button">COLLECT</button>
+    </div>
+  </div>
+
+  <!-- Free Spin Award (intro) -->
+  <div id="freespin-overlay" class="hidden" aria-hidden="true">
+    <div class="fs-bg fs-bg-teal" aria-hidden="true"></div>
+    <div class="fs-dragon" aria-hidden="true"></div>
+    <div class="fs-coins" aria-hidden="true"></div>
+    <div class="bw-coinfx" id="freespin-coinfx" aria-hidden="true"></div>
+    <div class="fsx-sparks" id="fsx-sparks" aria-hidden="true"></div>
+    <div class="fsx-content">
+      <div class="fs-green fsx-won">YOU'VE WON</div>
+      <div class="fsx-plaque" aria-hidden="true"><span class="fs-gold-num fsx-count" id="freespin-count">12</span></div>
+      <div class="fs-green fsx-title">FREE SPINS</div>
+    </div>
+    <button class="fs-start" id="freespin-start" type="button">START</button>
+  </div>
+
+  <!-- Free Spin Summary (total win) -->
+  <div id="freespin-summary-overlay" class="hidden" aria-hidden="true">
+    <div class="fs-bg fs-bg-teal" aria-hidden="true"></div>
+    <div class="fs-dragon" aria-hidden="true"></div>
+    <div class="fs-coins" aria-hidden="true"></div>
+    <div class="bw-coinfx" id="fss-coinfx" aria-hidden="true"></div>
+    <div class="fsx-sparks" id="fss-sparks" aria-hidden="true"></div>
+    <div class="fss-content">
+      <div class="fs-green fss-won">YOU'VE WON</div>
+      <div class="fs-gold-num fss-amount" id="freespin-summary-amount">0</div>
+      <div class="fs-green fss-credits">CREDITS</div>
+    </div>
+  </div>
+
+  <!-- Wallet Menu -->
+  <div id="wallet-menu-overlay" class="hidden" aria-hidden="true">
+    <div class="wallet-menu-backdrop" id="wallet-menu-backdrop"></div>
+    <div class="wallet-menu-panel">
+      <button class="wallet-menu-close" id="wallet-menu-close" type="button" aria-label="ปิด">×</button>
+      <div class="wallet-menu-avatar" aria-hidden="true">🐘</div>
+      <div class="wallet-menu-body">
+        <div class="wallet-menu-label">Cash Wallet</div>
+        <div class="wallet-menu-balance" id="wallet-menu-balance">10,000.00</div>
+      </div>
+      <div class="wallet-menu-actions">
+        <button type="button" class="wallet-action" id="wallet-sound-btn">
+          <span class="wallet-action-icon wallet-icon-sound" aria-hidden="true">🔊</span>
+          <span class="wallet-action-label">Sound</span>
+        </button>
+        <button type="button" class="wallet-action" id="wallet-paytable-btn">
+          <span class="wallet-action-icon wallet-icon-paytable" aria-hidden="true">📊</span>
+          <span class="wallet-action-label">Paytable</span>
+        </button>
+        <button type="button" class="wallet-action" id="wallet-rules-btn">
+          <span class="wallet-action-icon wallet-icon-rules" aria-hidden="true">📜</span>
+          <span class="wallet-action-label">Rules</span>
+        </button>
+        <button type="button" class="wallet-action" id="wallet-history-btn">
+          <span class="wallet-action-icon wallet-icon-history" aria-hidden="true">🕘</span>
+          <span class="wallet-action-label">History</span>
+        </button>
+        <button type="button" class="wallet-action" id="wallet-quit-btn">
+          <span class="wallet-action-icon wallet-icon-quit" aria-hidden="true">🚪</span>
+          <span class="wallet-action-label">Quit</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules -->
+  <div id="rules-overlay" class="hidden" aria-hidden="true">
+    <div class="wallet-sub-backdrop" id="rules-backdrop"></div>
+    <div class="wallet-sub-panel">
+      <div class="wallet-sub-header">
+        <h2>กติกา · Rules</h2>
+        <button type="button" class="wallet-sub-close" id="rules-close" aria-label="ปิด">×</button>
+      </div>
+      <div class="wallet-sub-body">
+        <p>• 10,000 Ways — ชนะจากซ้ายไปขวา ตั้งแต่ 3 รีลติดกัน</p>
+        <p>• Tumble — ไพ่ที่ชนะหายไป ไพ่ใหม่ร่วงลงมา ชนะต่อเนื่องได้</p>
+        <p>• ตัวคูณเพิ่มทุกครั้งที่ Tumble: x1 → x2 → x3 → x5</p>
+        <p>• ในฟรีสปิน ตัวคูณยิ่งแรง: x2 → x4 → x6 → x10</p>
+        <p>• Wild (ช้างทอง) แทนได้ทุกตัวยกเว้น Scatter</p>
+        <p>• Scatter (บัวทอง) 3 ตัวขึ้นไป = ฟรีสปิน 12 ครั้ง</p>
+        <p>• เครดิตหมดรับฟรี 10,000</p>
+        <p>• เกมนี้เพื่อความบันเทิง · ไม่ใช้เงินจริง</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="history-overlay" class="hidden" aria-hidden="true">
+    <div class="wallet-sub-backdrop" id="history-backdrop"></div>
+    <div class="wallet-sub-panel">
+      <div class="wallet-sub-header">
+        <h2>ประวัติ · History</h2>
+        <button type="button" class="wallet-sub-close" id="history-close" aria-label="ปิด">×</button>
+      </div>
+      <div class="wallet-sub-body wallet-history-list" id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-overlay" class="hidden">
+    <div id="settings-panel">
+      <h2>ตั้งค่า</h2>
+      <div class="settings-row">
+        <span>เพลงพื้นหลัง</span>
+        <button class="toggle on" id="toggle-bgm" type="button"><span class="toggle-track"></span><span class="toggle-knob"></span><span class="toggle-txt">ON</span></button>
+      </div>
+      <div class="settings-row">
+        <span>เสียงเอฟเฟกต์</span>
+        <button class="toggle on" id="toggle-sfx" type="button"><span class="toggle-track"></span><span class="toggle-knob"></span><span class="toggle-txt">ON</span></button>
+      </div>
+      <div class="settings-row">
+        <span>ตารางรางวัล</span>
+        <button class="panel-btn" id="paytable-btn" type="button">ข้อมูลเกมส์</button>
+      </div>
+      <button class="panel-btn panel-btn-main" id="settings-close" type="button">ปิด</button>
+    </div>
+  </div>
+
+  <!-- Bet Options -->
+  <div id="bet-options-overlay" class="hidden">
+    <div class="sheet-backdrop" id="bet-options-backdrop"></div>
+    <div id="bet-options-sheet">
+      <div class="sheet-header">
+        <h2>Bet Options</h2>
+        <button id="bet-options-close" type="button">×</button>
+      </div>
+      <div class="sheet-labels">
+        <span>Bet Size</span><span>Bet Level</span><span>Base Bet</span><span class="lbl-amt">Bet Amount</span>
+      </div>
+      <div class="sheet-pickers">
+        <div class="pick-highlight"></div>
+        <div class="pick-formula">
+          <div class="pick-col" id="bet-size-col"><div class="pick-scroll" id="bet-size-scroll"></div></div>
+          <span class="pick-sep">×</span>
+          <div class="pick-col" id="bet-level-col"><div class="pick-scroll" id="bet-level-scroll"></div></div>
+          <span class="pick-sep">×</span>
+          <div class="pick-col"><div class="pick-scroll" id="bet-base-scroll"></div></div>
+          <span class="pick-sep">=</span>
+          <div class="pick-col pick-amt"><div class="pick-scroll" id="bet-amount-scroll"></div></div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button id="bet-max-btn" type="button">Max Bet</button>
+        <button id="bet-confirm-btn" type="button">Confirm</button>
+      </div>
+      <div class="sheet-status">
+        <div class="status-pill"><span>◎</span><span id="bet-sheet-balance">10,000.00</span></div>
+        <div class="status-pill"><span id="bet-sheet-bet">12.00</span><span>◎</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paytable -->
+  <div id="paytable-overlay" class="hidden" aria-hidden="true">
+    <div class="paytable-backdrop" id="paytable-backdrop"></div>
+    <div id="paytable-panel">
+      <button class="paytable-close-x" id="paytable-close" type="button" aria-label="ปิด">×</button>
+      <h2 class="paytable-heading">ตารางรางวัล</h2>
+      <div id="paytable-grid"></div>
+    </div>
+  </div>
+
+  <!-- Auto Spin -->
+  <div id="auto-spin-overlay" class="hidden">
+    <div class="auto-spin-backdrop" id="auto-spin-backdrop"></div>
+    <div id="auto-spin-sheet">
+      <div class="auto-spin-header">
+        <h2>Auto Spin</h2>
+        <button id="auto-spin-close" type="button" aria-label="ปิด">×</button>
+      </div>
+      <p class="auto-spin-label">Number of Auto Spins</p>
+      <div class="auto-spin-options" id="auto-spin-options">
+        <button type="button" class="auto-opt active" data-count="10">10</button>
+        <button type="button" class="auto-opt" data-count="30">30</button>
+        <button type="button" class="auto-opt" data-count="50">50</button>
+        <button type="button" class="auto-opt" data-count="80">80</button>
+        <button type="button" class="auto-opt" data-count="1000">1000</button>
+      </div>
+      <button id="auto-spin-start" type="button" class="auto-spin-start">Start</button>
+      <div class="auto-spin-status">
+        <div class="status-pill"><span>◎</span><span id="auto-sheet-balance">10,000.00</span></div>
+        <div class="status-pill"><span id="auto-sheet-bet">12.00</span><span>◎</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buy Free Spins -->
+  <div id="buyfeature-overlay" class="hidden">
+    <div class="buyfeature-backdrop" id="buyfeature-backdrop"></div>
+    <div id="buyfeature-sheet">
+      <button id="buyfeature-close" type="button" aria-label="ปิด">×</button>
+      <div class="bf-inner">
+        <h2 class="bf-title">LUCKY STRIKE</h2>
+        <div class="bf-cost-row">
+          <span class="bf-cost-label">ราคา</span>
+          <span class="bf-cost" id="bf-cost">฿0</span>
+        </div>
+        <p class="bf-desc">รับ <b id="bf-count">12</b> ฟรีสปินทันที ที่เดิมพันปัจจุบัน · = 100× เดิมพัน</p>
+        <div class="bf-actions">
+          <button id="buyfeature-cancel" type="button" class="bf-btn bf-btn-cancel"><span>ยกเลิก</span></button>
+          <button id="buyfeature-confirm" type="button" class="bf-btn bf-btn-buy"><span>ซื้อ</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="coin-layer"></div>
+</div>
+<script>
+/* ---------- shared wallet (inlined; same localStorage key as the hub) ---------- */
+(function () {
+  "use strict";
+  if (window.ArcadeWallet) return;
+  const WALLET_KEY = "arcade-wallet-v1";
+  const DEFAULT_BALANCE = 10000;
+  const FREE_TOPUP = 10000;
+  function normalize(v) { if (!Number.isFinite(v)) return DEFAULT_BALANCE; return Math.max(0, Math.round(v * 100) / 100); }
+  function read() {
+    try {
+      const raw = localStorage.getItem(WALLET_KEY);
+      if (!raw) return { balance: DEFAULT_BALANCE };
+      return { balance: normalize(JSON.parse(raw).balance) };
+    } catch (_) { return { balance: DEFAULT_BALANCE }; }
+  }
+  function write(balance) {
+    const next = normalize(balance);
+    try {
+      localStorage.setItem(WALLET_KEY, JSON.stringify({ balance: next, updatedAt: Date.now() }));
+      window.dispatchEvent(new CustomEvent("arcade-wallet-change", { detail: { balance: next } }));
+    } catch (_) { /* localStorage may be blocked under file:// in some browsers */ }
+    return next;
+  }
+  window.ArcadeWallet = {
+    KEY: WALLET_KEY, DEFAULT: DEFAULT_BALANCE, FREE_TOPUP,
+    get() { return read().balance; },
+    set(b) { return write(b); },
+    add(a) { return write(read().balance + a); },
+    canAfford(a) { return read().balance + 1e-9 >= a; },
+    spend(a) { const c = read().balance; if (c + 1e-9 < a) return false; return write(c - a); },
+    earn(a) { return write(read().balance + a); },
+    grantFreeTopUp() { return write(read().balance + FREE_TOPUP); },
+    format(a) { return normalize(a).toLocaleString("th-TH"); },
+    onChange(fn) {
+      if (typeof fn !== "function") return;
+      window.addEventListener("arcade-wallet-change", (e) => fn(e.detail.balance));
+      window.addEventListener("storage", (e) => {
+        if (e.key !== WALLET_KEY || !e.newValue) return;
+        try { fn(normalize(JSON.parse(e.newValue).balance)); } catch (_) {}
+      });
+    },
+  };
+})();
+</script>
+<script>
+/* มังกรไพ่นกกระจอก — Mahjong Thai · 1024 Ways
+   Cascading (tumble) ways-slot with a growing Wild multiplier, scatter free
+   spins and a Thai temple theme. Tiles are rendered entirely in CSS. */
+"use strict";
+
+const REELS = 6;
+/* irregular Mahjong-style grid — outer reels short, inner reels tall, all
+   bottom-aligned: top row shows 4, bottom row shows 6, side columns are 4. */
+const ROW_COUNTS = [4, 5, 5, 5, 5, 4];
+const MAX_ROWS = 5;
+const BASE_BET = 20;
+const FREE_SPIN_COUNT = 12;
+const BIGWIN_THRESHOLD = 15;
+const BUY_FEATURE_MULT = 100;
+
+/* signature mechanic — the win multiplier climbs with every tumble in a spin.
+   In free spins it climbs faster and higher. */
+const MULT_STEPS_BASE = [1, 2, 3, 5];
+const MULT_STEPS_FREE = [2, 4, 6, 10];
+
+/* mystery transform — on some spins, tiles flip and morph into a matching
+   symbol (then feed into the ways/line-pay evaluation). */
+const TRANSFORM_CHANCE = 0.25;       // base game
+const TRANSFORM_CHANCE_FREE = 0.45;  // free spins (more frequent)
+
+/* big-win ladder — each tier swaps the hero glyph + colour theme */
+const BIGWIN_TIERS = [
+  { key: "big",   cls: "is-big",   title: "BIG WIN!",   mult: 15,  sub: "" },
+  { key: "mega",  cls: "is-mega",  title: "MEGA WIN!",  mult: 40,  sub: "YOU LUCKY DEVIL" },
+  { key: "super", cls: "is-super", title: "SUPER WIN!", mult: 80,  sub: "LUCKY YOU" },
+  { key: "ultra", cls: "is-ultra", title: "ULTRA WIN!", mult: 150, sub: "LUCKY YOU" },
+];
+const BIGWIN_TIER_CLASSES = BIGWIN_TIERS.map((t) => t.cls);
+const TOTALWIN_MIN_MULT = 5;
+
+/* ---------- symbols ---------- */
+const SYMBOLS = {
+  /* low — ไพ่นกกระจอกพื้นฐาน */
+  dots:     { glyph: "🀙", label: "วงกลม", suit: "blue",  tier: "low",  weight: 22, pay: [0,0,0, 2, 6, 18] },
+  bamboo:   { glyph: "🀐", label: "ไผ่",   suit: "green", tier: "low",  weight: 20, pay: [0,0,0, 3, 8, 22] },
+  wan:      { glyph: "萬", label: "อักษร", suit: "red",   tier: "low",  weight: 18, pay: [0,0,0, 4, 10, 25] },
+  flower:   { glyph: "🌸", label: "ดอกไม้", suit: "pink", tier: "low",  weight: 16, pay: [0,0,0, 5, 12, 28] },
+  /* high — สามมังกร + เหรียญ */
+  white:    { glyph: "白", label: "ไพ่ขาว", suit: "teal", tier: "high", weight: 11, pay: [0,0,0, 8, 20, 50] },
+  green:    { glyph: "發", label: "เขียว", suit: "green", tier: "high", weight: 9,  pay: [0,0,0, 10, 25, 60] },
+  red:      { glyph: "中", label: "แดง",   suit: "red",   tier: "high", weight: 7,  pay: [0,0,0, 12, 30, 80] },
+  gold:     { glyph: "🪙", label: "เหรียญ", suit: "amber", tier: "high", weight: 5,  pay: [0,0,0, 15, 40, 120] },
+  /* special */
+  wild:     { glyph: "🐉", label: "WILD",  tier: "special", weight: 4, wild: true,    pay: [0,0,0,0,0,0] },
+  scatter:  { glyph: "🔔", label: "ฆ้อง",  tier: "special", weight: 3, scatter: true, pay: [0,0,0,0,0,0] },
+};
+
+const SYM_COLORS = {
+  dots:     { ring: "#3a86d8", glow: "rgba(58,134,216,.55)" },
+  bamboo:   { ring: "#2fae72", glow: "rgba(47,174,114,.55)" },
+  wan:      { ring: "#d6263b", glow: "rgba(214,38,59,.55)" },
+  flower:   { ring: "#e0568f", glow: "rgba(224,86,143,.55)" },
+  white:    { ring: "#19b3ac", glow: "rgba(25,179,172,.6)" },
+  green:    { ring: "#2fae72", glow: "rgba(47,174,114,.6)" },
+  red:      { ring: "#ff5a52", glow: "rgba(255,90,82,.6)" },
+  gold:     { ring: "#ffcf5a", glow: "rgba(255,207,90,.6)" },
+  wild:     { ring: "#ffcf4a", glow: "rgba(255,207,74,.65)" },
+  scatter:  { ring: "#ff8a3a", glow: "rgba(255,138,58,.65)" },
+};
+function symColor(key) { return SYM_COLORS[key] || SYM_COLORS.naga; }
+
+/* ---------- spritesheet symbol art (AutoSprite frames) ---------- */
+let SHEET_COLS = 1, SHEET_ROWS = 1, SHEET_FRAMES = 1;   // single full-tile images now
+const SHEET_FPS = 10;
+let useSheets = true;            // master toggle
+let sheetFrame = 0;
+let sheetTimer = null;
+const sheetSrc = (key) => `assets/sym-${key}.png`;
+/* per-symbol art availability — a tile shows its emoji until its art loads,
+   then upgrades to the animated spritesheet (no empty tiles if art is missing) */
+/* only pictorial symbols use AutoSprite tile art; character tiles (萬/白/發/中)
+   render as crisp real glyphs so the Chinese characters stay correct */
+const SHEET_KEYS = ["dots", "bamboo", "flower", "gold", "wild", "scatter"];
+const sheetReady = new Set();
+
+function setSheetFrame(el, frame) {
+  if (SHEET_FRAMES <= 1) return;   // single image: CSS handles cover/center sizing
+  const col = frame % SHEET_COLS;
+  const row = Math.floor(frame / SHEET_COLS);
+  el.style.backgroundSize = `${SHEET_COLS * 100}% ${SHEET_ROWS * 100}%`;
+  el.style.backgroundPosition =
+    `${(col * 100) / Math.max(1, SHEET_COLS - 1)}% ${(row * 100) / Math.max(1, SHEET_ROWS - 1)}%`;
+}
+function startSheetAnim() {
+  /* Symbols are shown as flat, static artwork — no frame cycling, so no
+     twinkling/glowing light effects. Every tile stays on the clean frame 0. */
+  sheetFrame = 0;
+}
+/* upgrade every tile of a symbol to its spritesheet once the art has loaded */
+function applySheetToCells(key) {
+  document.querySelectorAll(".cell").forEach((cell) => {
+    if (cell.dataset.symbol !== key) return;
+    const sheet = cell.querySelector(".sym-sheet");
+    if (sheet) {
+      sheet.style.backgroundImage = `url(${sheetSrc(key)})`;
+      setSheetFrame(sheet, sheetFrame % SHEET_FRAMES);
+    }
+    cell.classList.add("has-sheet");
+  });
+}
+/* probe each symbol's art; tiles stay on emoji until their art is confirmed */
+function probeSheets() {
+  if (!useSheets) return;
+  SHEET_KEYS.forEach((key) => {
+    const img = new Image();
+    img.onload = () => { sheetReady.add(key); applySheetToCells(key); };
+    img.src = sheetSrc(key);
+  });
+}
+
+const PAYING_KEYS = Object.keys(SYMBOLS).filter((k) => !SYMBOLS[k].wild && !SYMBOLS[k].scatter);
+const WEIGHT_POOL = [];
+Object.keys(SYMBOLS).forEach((k) => {
+  for (let i = 0; i < SYMBOLS[k].weight; i++) WEIGHT_POOL.push(k);
+});
+
+const BET_SIZES = [0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.2, 0.3, 0.5, 0.8, 1, 2, 3];
+const BET_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/* ---------- state ---------- */
+let balance = window.ArcadeWallet ? ArcadeWallet.get() : 10000;
+let betSizeIndex = 5;
+let betLevelIndex = 5;
+let draftSizeIndex = betSizeIndex;
+let draftLevelIndex = betLevelIndex;
+let spinning = false;
+let turboMode = false;
+let autoMode = false;
+let autoSpinsRemaining = 0;
+let selectedAutoCount = 10;
+let freeSpinsRemaining = 0;
+let lastWin = 0;
+let freeSpinSessionWin = 0;
+const winHistory = [];
+let bgmEnabled = true;
+let sfxEnabled = true;
+
+/* ---------- dom ---------- */
+const $ = (id) => document.getElementById(id);
+const balanceEl = $("balance");
+const betEl = $("bet");
+const winEl = $("win-amount");
+const tickerEl = $("ticker-text");
+const spinBtn = $("spin-btn");
+const turboBtn = $("turbo-btn");
+const autoBtn = $("auto-btn");
+const coinLayerEl = $("coin-layer");
+const anticipationOverlayEl = $("anticipation-overlay");
+const anticipationLabelEl = $("anticipation-label");
+const multMeterEl = $("mult-meter");
+const multMeterValueEl = $("mult-meter-value");
+
+const reels = Array.from({ length: REELS }, (_, i) => {
+  const el = $("reel" + i);
+  return { el, strip: el.querySelector(".strip"), cells: [] };
+});
+
+const fmt = (n) => Math.round(n).toLocaleString("th-TH");
+const fmt2 = (n) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const randSymbol = () => WEIGHT_POOL[Math.floor(Math.random() * WEIGHT_POOL.length)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function getBetAmount() {
+  return Math.round(BET_SIZES[betSizeIndex] * BET_LEVELS[betLevelIndex] * BASE_BET * 100) / 100;
+}
+function draftBetAmount() {
+  return Math.round(BET_SIZES[draftSizeIndex] * BET_LEVELS[draftLevelIndex] * BASE_BET * 100) / 100;
+}
+function coinValue() { return BET_SIZES[betSizeIndex]; }
+function betLevel() { return BET_LEVELS[betLevelIndex]; }
+
+/* ---------- audio ---------- */
+let audioCtx = null;
+let bgmTimer = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audioCtx = null; }
+  }
+  if (audioCtx?.state === "suspended") audioCtx.resume();
+}
+function beep(freq, dur = 0.08, type = "sine", vol = 0.05) {
+  if (!sfxEnabled || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+const BGM = [523, 587, 698, 784, 698, 587];
+let bgmStep = 0;
+function startBgm() {
+  if (!bgmEnabled || !audioCtx || bgmTimer) return;
+  bgmTimer = setInterval(() => {
+    if (!bgmEnabled) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "triangle"; o.frequency.value = BGM[bgmStep++ % BGM.length];
+    g.gain.setValueAtTime(0.014, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.42);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.42);
+  }, 520);
+}
+function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+function collectWhoosh() {
+  const notes = [523, 659, 784, 988, 1175];
+  notes.forEach((f, i) => setTimeout(() => beep(f, 0.06, "sine", 0.05), i * 55));
+}
+
+/* ---------- background decor ---------- */
+function initBgSparkles() {
+  const layer = $("bg-sparkles");
+  if (layer) {
+    for (let i = 0; i < 16; i++) {
+      const s = document.createElement("span");
+      s.className = "bg-sparkle";
+      const size = 6 + Math.random() * 9;
+      s.style.width = s.style.height = `${size}px`;
+      s.style.left = `${4 + Math.random() * 90}%`;
+      s.style.top = `${4 + Math.random() * 78}%`;
+      s.style.setProperty("--spark-min", (0.1 + Math.random() * 0.1).toFixed(2));
+      s.style.setProperty("--spark-max", (0.4 + Math.random() * 0.3).toFixed(2));
+      s.style.setProperty("--spark-dur", `${2.4 + Math.random() * 2.6}s`);
+      s.style.setProperty("--spark-delay", `${Math.random() * 3.5}s`);
+      layer.appendChild(s);
+    }
+  }
+  const lanterns = $("bg-lanterns");
+  if (lanterns) {
+    const spots = [[8, 16], [90, 14], [16, 60], [84, 64]];
+    spots.forEach(([x, y], i) => {
+      const l = document.createElement("span");
+      l.className = "lantern";
+      l.textContent = "🏮";
+      l.style.left = `${x}%`;
+      l.style.top = `${y}%`;
+      l.style.setProperty("--sway", `${4 + i * 0.6}s`);
+      l.style.animationDelay = `${i * 0.5}s`;
+      lanterns.appendChild(l);
+    });
+  }
+}
+
+/* ---------- cells / tiles ---------- */
+function applyCellClass(cell, key) {
+  const sym = SYMBOLS[key];
+  cell.className = "cell";
+  if (sym.tier === "low") cell.classList.add("low-sym");
+  else if (sym.tier === "high") cell.classList.add("high-sym");
+  if (sym.wild || sym.scatter) cell.classList.add("special-sym");
+  if (sym.suit) cell.dataset.suit = sym.suit; else delete cell.dataset.suit;
+  cell.dataset.symbol = key;
+}
+
+function makeCell(symbolKey) {
+  const cell = document.createElement("div");
+  const wrap = document.createElement("div");
+  wrap.className = "sym-wrap";
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  const sheet = document.createElement("div");
+  sheet.className = "sym-sheet";
+  const glyph = document.createElement("span");
+  glyph.className = "tile-glyph";
+  const label = document.createElement("span");
+  label.className = "tile-label";
+  tile.appendChild(sheet);
+  tile.appendChild(glyph);
+  tile.appendChild(label);
+  wrap.appendChild(tile);
+  cell.appendChild(wrap);
+  setCellFace(cell, symbolKey);
+  return cell;
+}
+
+function setCellFace(cell, key) {
+  const sym = SYMBOLS[key];
+  applyCellClass(cell, key);
+  const glyph = cell.querySelector(".tile-glyph");
+  const label = cell.querySelector(".tile-label");
+  if (glyph) glyph.textContent = sym.glyph;
+  if (label) label.textContent = sym.label || "";
+  /* count actual characters (emoji are 1 char but 2 UTF-16 units) */
+  if (glyph && [...sym.glyph].length >= 2) glyph.classList.add("glyph-multi");
+  else if (glyph) glyph.classList.remove("glyph-multi");
+  /* spritesheet art overlay (falls back to emoji if useSheets is off) */
+  const sheet = cell.querySelector(".sym-sheet");
+  if (sheet && useSheets && sheetReady.has(key)) {
+    sheet.style.backgroundImage = `url(${sheetSrc(key)})`;
+    setSheetFrame(sheet, sheetFrame % SHEET_FRAMES);
+    cell.classList.add("has-sheet");
+  } else if (sheet) {
+    cell.classList.remove("has-sheet");
+  }
+}
+
+function setCellStatic(cell, key) {
+  if (!cell || !SYMBOLS[key]) return;
+  const wrap = cell.querySelector(".sym-wrap");
+  if (wrap) wrap.getAnimations().forEach((a) => a.cancel());
+  setCellFace(cell, key);
+  cell.classList.remove("win-cell", "scatter-hit", "spin-blur", "collecting");
+  cell.style.removeProperty("--ring-col");
+  cell.style.removeProperty("--ring-glow");
+  const badge = cell.querySelector(".tile-mult");
+  if (badge) badge.remove();
+}
+function setCellIdle(cell, key) { setCellStatic(cell, key); }
+
+function buildReels() {
+  reels.forEach((r, ri) => {
+    r.strip.innerHTML = "";
+    r.cells = [];
+    for (let row = 0; row < ROW_COUNTS[ri]; row++) {
+      const cell = makeCell(randSymbol());
+      r.strip.appendChild(cell);
+      r.cells.push(cell);
+    }
+  });
+}
+
+/* ---------- spin animation ---------- */
+const SPIN_GAP = 3;
+const SPIN_FILLERS = 12;
+
+function spinReel(reelIndex, finalCol, duration) {
+  return new Promise((resolve) => {
+    const r = reels[reelIndex];
+    const reelEl = r.el;
+    const cellH = reelEl.getBoundingClientRect().width * 1.25; // portrait cells (4:5)
+    const rowH = cellH + SPIN_GAP;
+
+    const overlay = document.createElement("div");
+    overlay.className = "strip spin-strip";
+    [...finalCol, ...Array.from({ length: SPIN_FILLERS }, () => randSymbol())]
+      .forEach((sym) => {
+        const c = makeCell(sym);
+        c.style.flex = `0 0 ${cellH}px`;
+        c.style.height = `${cellH}px`;
+        c.style.aspectRatio = "auto";
+        overlay.appendChild(c);
+      });
+    reelEl.appendChild(overlay);
+    r.strip.style.visibility = "hidden";
+
+    const startY = -(SPIN_FILLERS * rowH);
+    overlay.style.transform = `translateY(${startY}px)`;
+
+    const anim = overlay.animate(
+      [{ transform: `translateY(${startY}px)` }, { transform: "translateY(0px)" }],
+      { duration, easing: "cubic-bezier(0.16, 0.7, 0.2, 1)", fill: "forwards" }
+    );
+
+    const finish = () => {
+      finalCol.forEach((sym, row) => setCellIdle(r.cells[row], sym));
+      r.strip.style.visibility = "";
+      overlay.remove();
+      beep(280 + reelIndex * 40, 0.05, "sine", 0.035);
+      resolve();
+    };
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+  });
+}
+
+/* ---------- 1024 ways evaluation ---------- */
+function countOnReel(reelCol, sym) {
+  let n = 0;
+  for (let row = 0; row < reelCol.length; row++) {
+    const s = reelCol[row];
+    if (s === sym || SYMBOLS[s].wild) n++;
+  }
+  return n;
+}
+
+function evaluateWays(grid) {
+  const wins = [];
+  const coin = coinValue();
+  const level = betLevel();
+  for (const sym of PAYING_KEYS) {
+    let reelCount = 0;
+    let ways = 1;
+    for (let r = 0; r < REELS; r++) {
+      const cnt = countOnReel(grid[r], sym);
+      if (cnt === 0) break;
+      ways *= cnt;
+      reelCount++;
+    }
+    if (reelCount >= 3) {
+      const payVal = SYMBOLS[sym].pay[reelCount] || 0;
+      const amount = Math.round(payVal * ways * coin * level * 100) / 100;
+      if (amount > 0) wins.push({ symbol: sym, reelCount, ways, amount });
+    }
+  }
+  return wins;
+}
+
+function countScatters(grid) {
+  let n = 0;
+  grid.forEach((col) => col.forEach((s) => { if (SYMBOLS[s].scatter) n++; }));
+  return n;
+}
+function columnHasScatter(grid, col) {
+  return grid[col].some((s) => SYMBOLS[s].scatter);
+}
+
+/* ---------- mystery transform (lucky symbol swap) ---------- */
+function shuffleArr(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Plan which tiles flip and what they become.
+ *  Mostly forms a real win (target placed on consecutive reels from the left);
+ *  sometimes just scatters a few for variety. Never overwrites a Scatter. */
+function pickTransformPlan(grid) {
+  const target = PAYING_KEYS[Math.floor(Math.random() * PAYING_KEYS.length)];
+  const positions = [];
+  const guaranteed = Math.random() < 0.7;
+
+  if (guaranteed) {
+    const span = 3 + Math.floor(Math.random() * 3); // cover reels 0..(3..5)
+    for (let r = 0; r < Math.min(span, REELS); r++) {
+      const rows = [];
+      for (let row = 0; row < grid[r].length; row++) {
+        if (!SYMBOLS[grid[r][row]].scatter) rows.push(row);
+      }
+      if (!rows.length) continue;
+      shuffleArr(rows);
+      const n = 1 + (Math.random() < 0.35 ? 1 : 0);
+      rows.slice(0, n).forEach((row) => positions.push([r, row]));
+    }
+  } else {
+    const all = [];
+    for (let r = 0; r < REELS; r++)
+      for (let row = 0; row < grid[r].length; row++)
+        if (!SYMBOLS[grid[r][row]].scatter) all.push([r, row]);
+    shuffleArr(all);
+    const count = 4 + Math.floor(Math.random() * 3);
+    all.slice(0, count).forEach((p) => positions.push(p));
+  }
+  return { target, positions };
+}
+
+async function maybeMysteryTransform(grid, isFreeSpin) {
+  const chance = isFreeSpin ? TRANSFORM_CHANCE_FREE : TRANSFORM_CHANCE;
+  if (Math.random() > chance) return false;
+  const { target, positions } = pickTransformPlan(grid);
+  if (!positions.length) return false;
+
+  setTicker('<span class="ticker-scatter">LUCKY!</span> สุ่มสลับสัญลักษณ์...');
+  beep(660, 0.08, "sine", 0.05);
+  setTimeout(() => beep(880, 0.08, "sine", 0.05), 90);
+  setTimeout(() => beep(1175, 0.1, "sine", 0.05), 180);
+
+  /* one continuous flip per tile (0deg -> 90deg edge-on -> 0deg). The face is
+     swapped at the edge-on midpoint. fill defaults to none, so every tile ends
+     upright and visible — never left edge-on (which would look like an empty
+     cell). */
+  const half = turboMode ? 120 : 170;
+  positions.forEach(([r, row]) => {
+    const cell = reels[r].cells[row];
+    cell.classList.add("transforming");
+    const wrap = cell.querySelector(".sym-wrap");
+    if (wrap) wrap.animate(
+      [
+        { transform: "rotateY(0deg)" },
+        { transform: "rotateY(90deg)", offset: 0.5 },
+        { transform: "rotateY(0deg)" },
+      ],
+      { duration: half * 2, easing: "ease-in-out" }
+    );
+    setTimeout(() => {
+      grid[r][row] = target;
+      setCellFace(cell, target);                            // resets className
+      cell.classList.add("transforming", "transform-glow"); // so re-apply
+    }, half);
+  });
+  burstCoins(14);
+  await wait(half * 2 + (turboMode ? 240 : 420));
+  positions.forEach(([r, row]) => reels[r].cells[row].classList.remove("transforming", "transform-glow"));
+  return true;
+}
+
+/* ---------- win fx ---------- */
+function clearWinFx() {
+  hideWinPopup();
+  document.querySelectorAll(".cell").forEach((cell) => {
+    cell.classList.remove("win-cell", "scatter-hit", "spin-blur", "collecting");
+    cell.style.removeProperty("--ring-col");
+    cell.style.removeProperty("--ring-glow");
+  });
+}
+
+function markWinCells(grid, wins) {
+  const marked = new Set();
+  wins.forEach((w) => {
+    for (let r = 0; r < w.reelCount; r++) {
+      for (let row = 0; row < grid[r].length; row++) {
+        const s = grid[r][row];
+        if (s === w.symbol || SYMBOLS[s].wild) {
+          const id = r + "-" + row;
+          if (!marked.has(id)) {
+            marked.add(id);
+            const cell = reels[r].cells[row];
+            const col = symColor(w.symbol);
+            cell.style.setProperty("--ring-col", col.ring);
+            cell.style.setProperty("--ring-glow", col.glow);
+            cell.classList.add("win-cell");
+          }
+        }
+      }
+    }
+  });
+}
+
+function markScatterCells(grid) {
+  grid.forEach((col, c) => {
+    col.forEach((s, row) => {
+      if (SYMBOLS[s].scatter) reels[c].cells[row].classList.add("scatter-hit");
+    });
+  });
+}
+
+function winningPositions(grid, wins) {
+  const set = new Set();
+  wins.forEach((w) => {
+    for (let r = 0; r < w.reelCount; r++) {
+      for (let row = 0; row < grid[r].length; row++) {
+        const s = grid[r][row];
+        if (s === w.symbol || SYMBOLS[s].wild) set.add(r + "-" + row);
+      }
+    }
+  });
+  return set;
+}
+
+/* ---------- mult meter ---------- */
+function showMultMeter(mult) {
+  if (!multMeterEl) return;
+  multMeterValueEl.textContent = "x" + mult;
+  multMeterEl.classList.add("show");
+  multMeterEl.classList.remove("bump");
+  void multMeterEl.offsetWidth;
+  multMeterEl.classList.add("bump");
+}
+function hideMultMeter() { if (multMeterEl) multMeterEl.classList.remove("show"); }
+
+/* ---------- center win popup ---------- */
+function showWinPopup(amount, ways, mult) {
+  // Center-screen win amount popup disabled per request — the win total still
+  // shows in the bottom ticker bar, so no info is lost.
+  return;
+}
+function hideWinPopup() {
+  const el = $("win-popup");
+  if (!el) return;
+  el.classList.remove("show");
+  el.classList.add("hidden");
+}
+
+/* ---------- coins ---------- */
+function burstCoins(count) {
+  const rect = $("reels-frame").getBoundingClientRect();
+  const gameRect = $("game").getBoundingClientRect();
+  const cx = rect.left - gameRect.left + rect.width / 2;
+  const cy = rect.top - gameRect.top + rect.height / 2;
+  const icons = ["🪙", "🐘", "🪷", "💰", "🛕"];
+  for (let i = 0; i < count; i++) {
+    const coin = document.createElement("div");
+    coin.className = "coin";
+    coin.textContent = icons[Math.floor(Math.random() * icons.length)];
+    coin.style.left = cx + "px";
+    coin.style.top = cy + "px";
+    coinLayerEl.appendChild(coin);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 50 + Math.random() * 140;
+    const dx = Math.cos(ang) * dist;
+    const dy = Math.sin(ang) * dist - 70;
+    coin.animate(
+      [
+        { transform: "translate(0,0) scale(0.4)", opacity: 1 },
+        { transform: `translate(${dx}px,${dy}px) scale(1.05)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx * 1.1}px,${dy + 200}px) scale(0.6)`, opacity: 0 },
+      ],
+      { duration: 850 + Math.random() * 450, easing: "cubic-bezier(0.2,0.7,0.4,1)" }
+    ).onfinish = () => coin.remove();
+  }
+}
+
+/* burst of gold shards + sparkles flung out when a winning tile shatters */
+function shatterBurst(cell) {
+  const gameRect = $("game").getBoundingClientRect();
+  const r = cell.getBoundingClientRect();
+  const cx = r.left - gameRect.left + r.width / 2;
+  const cy = r.top - gameRect.top + r.height / 2;
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("div");
+    const isSpark = i % 2 === 0;
+    p.className = isSpark ? "shard spark" : "shard";
+    const sz = (isSpark ? 5 : 6) + Math.random() * 7;
+    p.style.width = p.style.height = sz + "px";
+    p.style.left = cx + "px";
+    p.style.top = cy + "px";
+    if (!isSpark) p.style.borderRadius = (1 + Math.random() * 2).toFixed(1) + "px";
+    coinLayerEl.appendChild(p);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 22 + Math.random() * 48;
+    const dx = Math.cos(ang) * dist;
+    const dy = Math.sin(ang) * dist;
+    const rot = (Math.random() - 0.5) * 420;
+    p.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(1) rotate(0deg)", opacity: 1, offset: 0 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.9) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + 34}px)) scale(.25) rotate(${rot}deg)`, opacity: 0, offset: 1 },
+      ],
+      { duration: 360 + Math.random() * 280, easing: "cubic-bezier(0.2,0.6,0.4,1)" }
+    ).onfinish = () => p.remove();
+  }
+}
+
+/* continuous erupting gold-coin shower inside an overlay layer (big-win tiers).
+   Coins launch up + outward in a fan, arc over, then rain down and fade.
+   Returns a stop() that halts spawning and clears leftover coins. */
+function coinShower(layerId, durationMs, rate) {
+  const layer = $(layerId);
+  if (!layer) return () => {};
+  let stopped = false;
+  const spawnWave = (n) => {
+    const W = layer.clientWidth || 360;
+    const H = layer.clientHeight || 640;
+    for (let i = 0; i < n; i++) {
+      const coin = document.createElement("div");
+      coin.className = "bw-coin";
+      const sz = 16 + Math.random() * 24;
+      coin.style.setProperty("--sz", sz + "px");
+      const startX = W * (0.28 + Math.random() * 0.44);
+      const startY = H * (0.40 + Math.random() * 0.14);
+      coin.style.left = startX + "px";
+      coin.style.top = startY + "px";
+      layer.appendChild(coin);
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15; // mostly upward
+      const speed = 110 + Math.random() * 210;
+      const dx = Math.cos(ang) * speed;
+      const peak = -(120 + Math.random() * 200);
+      const fall = H * (0.55 + Math.random() * 0.4);
+      const rot = (Math.random() - 0.5) * 760;
+      coin.animate(
+        [
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1, offset: 0 },
+          { transform: `translate(${dx * 0.5}px, ${peak}px) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.45 },
+          { transform: `translate(${dx}px, ${fall}px) rotate(${rot}deg)`, opacity: 0, offset: 1 },
+        ],
+        { duration: 950 + Math.random() * 750, easing: "cubic-bezier(0.25,0.6,0.4,1)" }
+      ).onfinish = () => coin.remove();
+    }
+  };
+  spawnWave(rate * 2);
+  const interval = setInterval(() => {
+    if (stopped) { clearInterval(interval); return; }
+    spawnWave(rate);
+  }, 170);
+  const endTimer = setTimeout(() => { stopped = true; clearInterval(interval); }, durationMs);
+  return () => { stopped = true; clearInterval(interval); clearTimeout(endTimer); layer.innerHTML = ""; };
+}
+
+function flySpark(fromCell, symKey) {
+  // Center-converging collect sparks removed per request (no center-screen
+  // effect). Per-tile dissolve shards (shatterBurst) remain at each tile.
+  return;
+  const gameRect = $("game").getBoundingClientRect();
+  const cellRect = fromCell.getBoundingClientRect();
+  const frameRect = $("reels-frame").getBoundingClientRect();
+  const sx = cellRect.left - gameRect.left + cellRect.width / 2;
+  const sy = cellRect.top - gameRect.top + cellRect.height / 2;
+  const cx = frameRect.left - gameRect.left + frameRect.width / 2;
+  const cy = frameRect.top - gameRect.top + frameRect.height / 2;
+  const spark = document.createElement("div");
+  spark.className = "collect-spark";
+  spark.style.setProperty("--spark-col", symColor(symKey).ring);
+  spark.style.left = sx + "px";
+  spark.style.top = sy + "px";
+  coinLayerEl.appendChild(spark);
+  const cpx = (sx + cx) / 2 + (Math.random() * 40 - 20);
+  const cpy = Math.min(sy, cy) - 40 - Math.random() * 30;
+  const dur = (turboMode ? 280 : 420) + Math.random() * 120;
+  spark.animate(
+    [
+      { transform: "translate(-50%,-50%) scale(0.6)", opacity: 0, offset: 0 },
+      { transform: "translate(-50%,-50%) scale(1.3)", opacity: 1, offset: 0.15 },
+      { transform: `translate(${cpx - sx - 8}px, ${cpy - sy - 8}px) scale(1)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${cx - sx - 8}px, ${cy - sy - 8}px) scale(0.3)`, opacity: 0, offset: 1 },
+    ],
+    { duration: dur, easing: "cubic-bezier(0.5, 0, 0.5, 1)", fill: "forwards" }
+  ).onfinish = () => spark.remove();
+}
+
+/* ---------- ticker ---------- */
+function setTicker(text) {
+  tickerEl.classList.remove("is-scrolling");
+  tickerEl.style.removeProperty("--marquee-end");
+  tickerEl.style.removeProperty("--marquee-duration");
+  tickerEl.innerHTML = `<div class="ticker-track"><div class="ticker-content">${text}</div></div>`;
+  const bar = $("ticker-bar");
+  bar.classList.toggle("is-win", /WIN|ฟรีสปิน|ชนะ|x\d/i.test(text));
+  bar.classList.toggle("is-scatter", /SCATTER|scatter/i.test(text) && !/WIN|ชนะ/i.test(text));
+  requestAnimationFrame(() => {
+    const track = tickerEl.querySelector(".ticker-track");
+    const content = tickerEl.querySelector(".ticker-content");
+    if (!track || !content || !bar) return;
+    const avail = tickerEl.clientWidth - 12;   /* measure the blue panel, not the full banner */
+    const contentW = content.scrollWidth;
+    if (contentW <= avail) return;
+    const clone = content.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    track.appendChild(clone);
+    const loopW = contentW + 56;
+    track.style.setProperty("--marquee-end", `-${loopW}px`);
+    track.style.setProperty("--marquee-duration", `${Math.max(6, loopW / 42)}s`);
+    tickerEl.classList.add("is-scrolling");
+  });
+}
+function resetTicker() {
+  setTicker('เก็บ <span class="ticker-scatter">SCATTER</span> 3 ตัวขึ้นไป รับฟรีสปิน 12 ครั้ง · ตัวคูณสะสมต่อเนื่อง!');
+}
+
+/* ---------- HUD ---------- */
+function updateHud() {
+  balanceEl.textContent = fmt2(balance);
+  betEl.textContent = fmt2(getBetAmount());
+  winEl.textContent = fmt2(lastWin);
+  winEl.closest(".data-win-wrap")?.classList.toggle("is-active", lastWin > 0);
+  const walletBal = $("wallet-menu-balance");
+  if (walletBal) walletBal.textContent = fmt2(balance);
+  if (window.ArcadeWallet) ArcadeWallet.set(balance);
+  updateBuyFeatureHud();
+}
+function updateFreeSpinHud() {
+  /* the remaining-spins counter now lives on the LUCKY STRIKE button (see
+     updateBuyFeatureHud), so the old corner badge stays hidden */
+  $("freespin-badge").classList.add("hidden");
+  updateBuyFeatureHud();
+}
+
+/* ---------- buy feature ---------- */
+function buyFeatureCost() { return Math.round(getBetAmount() * BUY_FEATURE_MULT * 100) / 100; }
+function updateBuyFeatureHud() {
+  const btn = $("buy-feature-btn");
+  const txt = btn?.querySelector(".buy-feature-text");
+  const costEl = $("buy-feature-cost");
+  const inFree = freeSpinsRemaining > 0;
+  if (btn) {
+    btn.classList.toggle("is-freespin", inFree);
+    btn.disabled = spinning || inFree;
+  }
+  if (inFree) {
+    if (txt) txt.textContent = "FREE SPIN";
+    if (costEl) costEl.textContent = "เหลือ " + freeSpinsRemaining + " ครั้ง";
+  } else {
+    if (txt) txt.textContent = "LUCKY STRIKE";
+    if (costEl) costEl.textContent = "฿" + fmt2(buyFeatureCost());
+  }
+}
+function openBuyFeature() {
+  if (spinning || freeSpinsRemaining > 0) return;
+  $("bf-count").textContent = FREE_SPIN_COUNT;
+  $("bf-cost").textContent = "฿" + fmt2(buyFeatureCost());
+  $("buyfeature-overlay").classList.remove("hidden");
+}
+function closeBuyFeature() { $("buyfeature-overlay").classList.add("hidden"); }
+async function confirmBuyFeature() {
+  if (spinning || freeSpinsRemaining > 0) return;
+  const cost = buyFeatureCost();
+  if (balance < cost) {
+    setTicker("เครดิตไม่พอสำหรับซื้อฟีเจอร์!");
+    closeBuyFeature();
+    return;
+  }
+  balance -= cost;
+  freeSpinSessionWin = 0;
+  freeSpinsRemaining += FREE_SPIN_COUNT;
+  updateHud();
+  updateFreeSpinHud();
+  closeBuyFeature();
+  ensureAudio();
+  beep(523, 0.08); setTimeout(() => beep(784, 0.1), 100);
+  await showFreeSpinAward(FREE_SPIN_COUNT);
+  setTicker(`ซื้อฟรีสปิน! ได้ <b>${freeSpinsRemaining}</b> ครั้ง`);
+  spin();
+}
+
+/* ---------- spin ---------- */
+async function spin() {
+  if (spinning) return;
+  const bet = getBetAmount();
+  const usingFreeSpin = freeSpinsRemaining > 0;
+
+  if (autoMode && !usingFreeSpin && autoSpinsRemaining <= 0) { stopAutoSpin(); return; }
+
+  if (!usingFreeSpin && balance < bet) {
+    if (window.ArcadeWallet) { ArcadeWallet.grantFreeTopUp(); balance = ArcadeWallet.get(); }
+    else balance += 10000;
+    setTicker(`เครดิตหมด! เติมฟรี +${fmt(10000)}`);
+    updateHud();
+    return;
+  }
+
+  spinning = true;
+  lastWin = 0;
+  updateHud();
+  spinBtn.disabled = spinning && !autoMode;
+  spinBtn.classList.add("spinning");
+  clearWinFx();
+  hideMultMeter();
+  resetTicker();
+  ensureAudio();
+
+  if (usingFreeSpin) {
+    freeSpinsRemaining--;
+    updateFreeSpinHud();
+    setTicker(`FREE SPIN — เหลือ <b>${freeSpinsRemaining}</b> ครั้ง`);
+  } else {
+    balance -= bet;
+  }
+  updateHud();
+  beep(523, 0.07, "square", 0.04);
+
+  const result = Array.from({ length: REELS }, (_, i) =>
+    Array.from({ length: ROW_COUNTS[i] }, () => randSymbol())
+  );
+
+  const spinDur = turboMode ? 520 : 850;
+  const stopGap = turboMode ? 90 : 150;
+  const last = REELS - 1;
+  const tease = Array.from({ length: last }, (_, i) => i).every((c) => columnHasScatter(result, c));
+
+  const spins = [];
+  for (let i = 0; i < last; i++) spins.push(spinReel(i, result[i], spinDur + i * stopGap));
+
+  if (tease) {
+    Promise.all(spins).then(() => {
+      anticipationOverlayEl.classList.remove("hidden");
+      anticipationLabelEl.classList.remove("hidden");
+      for (let c = 0; c < last; c++) {
+        result[c].forEach((s, row) => {
+          if (SYMBOLS[s].scatter) reels[c].cells[row].classList.add("scatter-hit");
+        });
+      }
+      beep(660, 0.18, "sine", 0.05);
+      setTimeout(() => beep(880, 0.18, "sine", 0.05), 280);
+      setTicker('<span class="ticker-scatter">SCATTER</span> ลุ้นรีลสุดท้าย!');
+    });
+    spins.push(spinReel(last, result[last], turboMode ? 1400 : 2400));
+  } else {
+    spins.push(spinReel(last, result[last], spinDur + last * stopGap));
+  }
+
+  await Promise.all(spins);
+  anticipationOverlayEl.classList.add("hidden");
+  anticipationLabelEl.classList.add("hidden");
+
+  /* lucky mystery transform — some spins flip tiles into a matching symbol
+     before the win is evaluated (feeds straight into the ways/line-pay) */
+  await maybeMysteryTransform(result, usingFreeSpin);
+
+  const { totalWin, finalGrid, topSym } = await runTumble(result, bet, usingFreeSpin);
+  const scatterN = countScatters(finalGrid);
+
+  if (totalWin === 0 && scatterN < 3) {
+    setTicker(scatterN >= 2 ? "เกือบได้ SCATTER!" : "ลองอีกครั้ง!");
+  }
+
+  if (totalWin >= bet * BIGWIN_THRESHOLD) {
+    await showBigWin(totalWin, topSym || PAYING_KEYS[0]);
+  } else if (totalWin >= bet * TOTALWIN_MIN_MULT) {
+    await showTotalWin(totalWin);
+  }
+
+  if (scatterN >= 3) {
+    markScatterCells(finalGrid);
+    if (!usingFreeSpin) freeSpinSessionWin = 0;
+    await showFreeSpinAward(FREE_SPIN_COUNT);
+    freeSpinsRemaining += FREE_SPIN_COUNT;
+    updateFreeSpinHud();
+    setTicker(`ได้ฟรีสปิน! เหลือ <b>${freeSpinsRemaining}</b> ครั้ง`);
+  } else if (usingFreeSpin && freeSpinsRemaining === 0) {
+    await showFreeSpinSummary(freeSpinSessionWin);
+    freeSpinSessionWin = 0;
+    resetTicker();
+  }
+
+  spinning = false;
+  spinBtn.disabled = false;
+  spinBtn.classList.remove("spinning");
+  updateBuyFeatureHud();
+
+  if (freeSpinsRemaining > 0) {
+    setTimeout(spin, turboMode ? 400 : 900);
+  } else if (autoMode) {
+    if (!usingFreeSpin) { autoSpinsRemaining--; updateAutoHud(); }
+    if (autoSpinsRemaining > 0 && balance >= getBetAmount()) setTimeout(spin, turboMode ? 320 : 650);
+    else stopAutoSpin();
+  }
+}
+
+/* ---------- tumble / cascade ---------- */
+function planTumble(grid, collected) {
+  return grid.map((col, r) => {
+    const rc = col.length;
+    const survivors = [];
+    for (let row = 0; row < rc; row++) {
+      if (!collected.has(r + "-" + row)) survivors.push({ sym: col[row], from: row });
+    }
+    const needed = rc - survivors.length;
+    const plan = [];
+    for (let i = 0; i < needed; i++) plan.push({ sym: randSymbol(), from: i - needed });
+    survivors.forEach((s) => plan.push(s));
+    return plan;
+  });
+}
+
+async function collectCells(collected) {
+  const entries = [...collected].map((id) => {
+    const [r, row] = id.split("-").map(Number);
+    return { cell: reels[r].cells[row], sym: reels[r].cells[row].dataset.symbol };
+  });
+  entries.forEach(({ cell, sym }) => {
+    cell.classList.remove("win-cell");
+    const col = symColor(sym);
+    cell.style.setProperty("--ring-col", col.ring);
+    cell.style.setProperty("--ring-glow", col.glow);
+    cell.classList.add("collecting");
+  });
+  collectWhoosh();
+  entries.forEach(({ cell, sym }, i) => {
+    setTimeout(() => { flySpark(cell, sym); shatterBurst(cell); }, (turboMode ? 90 : 150) + i * 25);
+  });
+  await wait(turboMode ? 300 : 520);
+  entries.forEach(({ cell }) => cell.classList.remove("collecting"));
+}
+
+async function dropColumns(plan) {
+  let maxDur = 0;
+  for (let r = 0; r < REELS; r++) {
+    plan[r].forEach((cellPlan, row) => {
+      const cell = reels[r].cells[row];
+      setCellStatic(cell, cellPlan.sym);
+      const dist = row - cellPlan.from;
+      if (dist <= 0) return;
+      const wrap = cell.querySelector(".sym-wrap");
+      if (!wrap) return;
+      const isNew = cellPlan.from < 0;
+      const dur = (turboMode ? 210 : 320) + dist * (turboMode ? 26 : 46);
+      maxDur = Math.max(maxDur, dur);
+      wrap.animate(
+        [
+          { transform: `translateY(${-dist * 112}%)`, opacity: isNew ? 0.2 : 1, offset: 0 },
+          { transform: "translateY(0)", opacity: 1, offset: 1 },
+        ],
+        { duration: dur, easing: "cubic-bezier(0.3, 0.5, 0.2, 1.05)", fill: "none" }
+      );
+    });
+  }
+  await wait(maxDur + (turboMode ? 30 : 60));
+}
+
+async function runTumble(grid, bet, isFreeSpin) {
+  let totalWin = 0;
+  let topSym = null;
+  let topAmt = 0;
+  let cascade = 0;
+  const steps = isFreeSpin ? MULT_STEPS_FREE : MULT_STEPS_BASE;
+
+  while (true) {
+    const wins = evaluateWays(grid);
+    if (wins.length === 0) break;
+
+    const mult = steps[Math.min(cascade, steps.length - 1)];
+    cascade++;
+
+    const rawWin = wins.reduce((s, w) => s + w.amount, 0);
+    const stepWin = Math.round(rawWin * mult * 100) / 100;
+    totalWin += stepWin;
+    wins.forEach((w) => { if (w.amount > topAmt) { topAmt = w.amount; topSym = w.symbol; } });
+
+    markWinCells(grid, wins);
+    if (mult > 1) showMultMeter(mult); else hideMultMeter();
+
+    const waysTotal = wins.reduce((s, w) => s + w.ways, 0);
+    const label = cascade > 1 ? "TUMBLE" : "WIN";
+    const chain = mult > 1 ? ` · <b>x${mult}</b>` : "";
+    setTicker(`<span class="ticker-win-label">${label}</span> <span class="ticker-win-amt">฿${fmt2(totalWin)}</span><span class="ticker-meta"> · ${waysTotal} ways${chain}</span>`);
+
+    showWinPopup(stepWin, waysTotal, mult);
+
+    balance += stepWin;
+    if (isFreeSpin) freeSpinSessionWin += stepWin;
+    updateHud();
+
+    beep(523 + cascade * 36, 0.09);
+    setTimeout(() => beep(659 + cascade * 36, 0.09), 90);
+    setTimeout(() => beep(784 + cascade * 36, 0.12), 180);
+    burstCoins(Math.min(50, 10 + Math.floor(stepWin / Math.max(1, bet)) * 3));
+
+    await wait(turboMode ? 340 : 680);
+
+    hideWinPopup();
+    const collected = winningPositions(grid, wins);
+    await collectCells(collected);
+
+    const plan = planTumble(grid, collected);
+    await dropColumns(plan);
+    grid = plan.map((col) => col.map((c) => c.sym));
+
+    await wait(turboMode ? 80 : 160);
+  }
+
+  hideMultMeter();
+  if (totalWin > 0) {
+    lastWin = totalWin;
+    winHistory.unshift({
+      amount: totalWin,
+      label: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    });
+    if (winHistory.length > 20) winHistory.pop();
+  }
+  return { totalWin, finalGrid: grid, topSym };
+}
+
+/* ---------- total win ---------- */
+function showTotalWin(total) {
+  return new Promise((resolve) => {
+    const overlay = $("totalwin-overlay");
+    const amountEl = $("totalwin-amount");
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    const start = performance.now();
+    (function tick(now) {
+      const t = Math.min((now - start) / 1200, 1);
+      amountEl.textContent = "฿" + fmt2(total * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(tick);
+      else {
+        amountEl.textContent = "฿" + fmt2(total);
+        amountEl.classList.remove("bump"); void amountEl.offsetWidth; amountEl.classList.add("bump");
+      }
+    })(start);
+    spawnSparksInto("totalwin-sparks", 20);
+    burstCoins(40);
+    setTimeout(() => burstCoins(30), 600);
+    beep(523, 0.09);
+    setTimeout(() => beep(659, 0.09), 90);
+    setTimeout(() => beep(784, 0.12), 190);
+    setTimeout(() => beep(1047, 0.16), 320);
+    let closed = false;
+    const collectBtn = $("totalwin-collect");
+    const done = () => {
+      if (closed) return; closed = true;
+      clearTimeout(autoTimer);
+      collectBtn.removeEventListener("click", done);
+      $("totalwin-sparks").innerHTML = "";
+      overlay.classList.add("hidden"); overlay.setAttribute("aria-hidden", "true");
+      resolve();
+    };
+    const autoTimer = setTimeout(done, 5000);
+    collectBtn.addEventListener("click", done);
+  });
+}
+
+function showBigWin(total, symKey) {
+  return new Promise((resolve) => {
+    const overlay = $("bigwin-overlay");
+    const amountEl = $("bigwin-amount");
+    const titleEl = $("bigwin-title");
+    const subEl = $("bigwin-sub");
+    const bet = getBetAmount();
+    const reached = BIGWIN_TIERS.filter((t) => total >= bet * t.mult);
+    const tiers = reached.length ? reached : [BIGWIN_TIERS[0]];
+
+    let curIdx = -1;
+    const applyTier = (i) => {
+      const tier = tiers[i];
+      curIdx = i;
+      overlay.classList.remove(...BIGWIN_TIER_CLASSES);
+      overlay.classList.add(tier.cls);
+      titleEl.textContent = tier.title;
+      subEl.textContent = tier.sub;
+      titleEl.classList.remove("tier-pop");
+      void titleEl.offsetWidth;
+      titleEl.classList.add("tier-pop");
+      spawnSparksInto("bigwin-sparks", 22);
+      const base = 523 + i * 130;
+      beep(base, 0.1);
+      setTimeout(() => beep(base * 1.26, 0.12), 110);
+      setTimeout(() => beep(base * 1.5, 0.16), 230);
+      burstCoins(40 + i * 25);
+    };
+
+    applyTier(0);
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+
+    const dur = 1100 + tiers.length * 750;
+    // erupting coin shower for the whole sequence; denser for higher tiers
+    const stopCoinFx = coinShower("bigwin-coinfx", dur + 1200, 3 + tiers.length * 2);
+    const start = performance.now();
+    (function tick(now) {
+      const t = Math.min((now - start) / dur, 1);
+      const val = total * (1 - Math.pow(1 - t, 3));
+      amountEl.textContent = fmt2(val);
+      let want = 0;
+      for (let i = 0; i < tiers.length; i++) if (val >= bet * tiers[i].mult * 0.98) want = i;
+      if (want > curIdx) applyTier(want);
+      if (t < 1) requestAnimationFrame(tick);
+      else amountEl.textContent = fmt2(total);
+    })(start);
+
+    setTimeout(() => {
+      overlay.classList.add("hidden");
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.classList.remove(...BIGWIN_TIER_CLASSES);
+      $("bigwin-sparks").innerHTML = "";
+      stopCoinFx();
+      resolve();
+    }, dur + 1500);
+  });
+}
+
+function spawnSparksInto(layerId, count) {
+  const layer = $(layerId);
+  if (!layer) return;
+  layer.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const spark = document.createElement("span");
+    spark.className = "bigwin-spark";
+    const size = 8 + Math.random() * 18;
+    spark.style.width = spark.style.height = `${size}px`;
+    spark.style.left = `${4 + Math.random() * 90}%`;
+    spark.style.top = `${6 + Math.random() * 80}%`;
+    spark.style.opacity = `${0.3 + Math.random() * 0.5}`;
+    spark.style.animationDelay = `${(Math.random() * 2).toFixed(2)}s`;
+    layer.appendChild(spark);
+  }
+}
+
+function showFreeSpinAward(count) {
+  return new Promise((resolve) => {
+    const overlay = $("freespin-overlay");
+    const countEl = $("freespin-count");
+    const startBtn = $("freespin-start");
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    spawnSparksInto("fsx-sparks", 20);
+    const stopCoinFx = coinShower("freespin-coinfx", 9000, 6);
+    countEl.textContent = "0";
+    const start = performance.now();
+    (function up(now) {
+      const t = Math.min((now - start) / 800, 1);
+      countEl.textContent = Math.round(count * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(up); else countEl.textContent = count;
+    })(start);
+    burstCoins(60);
+    beep(523, 0.1); setTimeout(() => beep(784, 0.14), 120); setTimeout(() => beep(988, 0.2), 280);
+    let closed = false;
+    const done = () => {
+      if (closed) return; closed = true;
+      clearTimeout(autoTimer);
+      startBtn.removeEventListener("click", done);
+      stopCoinFx();
+      $("fsx-sparks").innerHTML = "";
+      overlay.classList.add("hidden"); overlay.setAttribute("aria-hidden", "true");
+      resolve();
+    };
+    const autoTimer = setTimeout(done, 8000);   // fallback if START not pressed
+    startBtn.addEventListener("click", done);
+  });
+}
+
+function showFreeSpinSummary(total) {
+  return new Promise((resolve) => {
+    const overlay = $("freespin-summary-overlay");
+    const amountEl = $("freespin-summary-amount");
+    const countEl = $("fss-count");
+    if (countEl) countEl.textContent = FREE_SPIN_COUNT;
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    spawnSparksInto("fss-sparks", 22);
+    const stopCoinFx = coinShower("fss-coinfx", 6000, 6);
+    amountEl.textContent = "0.00";
+    const start = performance.now();
+    (function up(now) {
+      const t = Math.min((now - start) / 1500, 1);
+      amountEl.textContent = fmt2(total * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(up);
+      else { amountEl.textContent = fmt2(total); amountEl.classList.remove("bump"); void amountEl.offsetWidth; amountEl.classList.add("bump"); }
+    })(start);
+    burstCoins(Math.min(80, 25 + Math.floor(total / 50)));
+    beep(523, 0.1); setTimeout(() => beep(659, 0.1), 110);
+    setTimeout(() => beep(784, 0.14), 230); setTimeout(() => beep(988, 0.2), 360);
+    let closed = false;
+    const done = () => {
+      if (closed) return; closed = true;
+      clearTimeout(autoTimer);
+      stopCoinFx();
+      $("fss-sparks").innerHTML = "";
+      overlay.classList.add("hidden"); overlay.setAttribute("aria-hidden", "true");
+      resolve();
+    };
+    const autoTimer = setTimeout(done, 4600);
+    overlay.addEventListener("pointerdown", done, { once: true });
+  });
+}
+
+/* ---------- auto spin ---------- */
+function updateAutoHud() {
+  const countEl = $("auto-count");
+  if (autoMode && autoSpinsRemaining > 0) {
+    spinBtn.classList.add("is-auto-active");
+    spinBtn.title = "หยุด Auto Spin";
+    countEl.textContent = String(autoSpinsRemaining);
+    countEl.classList.toggle("is-long", autoSpinsRemaining >= 100);
+    countEl.classList.remove("hidden");
+  } else {
+    spinBtn.classList.remove("is-auto-active");
+    spinBtn.title = "หมุน";
+    countEl.classList.add("hidden");
+  }
+}
+function stopAutoSpin() { autoMode = false; autoSpinsRemaining = 0; updateAutoHud(); }
+function openAutoSpinSheet() {
+  if (spinning || freeSpinsRemaining > 0) return;
+  $("auto-sheet-balance").textContent = fmt2(balance);
+  $("auto-sheet-bet").textContent = fmt2(getBetAmount());
+  $("auto-spin-overlay").classList.remove("hidden");
+}
+function closeAutoSpinSheet() { $("auto-spin-overlay").classList.add("hidden"); }
+function startAutoSpin(count) {
+  selectedAutoCount = count;
+  autoSpinsRemaining = count;
+  autoMode = true;
+  updateAutoHud();
+  closeAutoSpinSheet();
+  beep(880, 0.05);
+  if (!spinning && freeSpinsRemaining === 0) spin();
+}
+
+/* ---------- controls ---------- */
+spinBtn.addEventListener("click", () => {
+  ensureAudio();
+  if (autoMode) { stopAutoSpin(); beep(440, 0.05); return; }
+  if (!spinning && freeSpinsRemaining === 0) spin();
+});
+turboBtn.addEventListener("click", () => {
+  turboMode = !turboMode;
+  turboBtn.classList.toggle("active", turboMode);
+  beep(turboMode ? 880 : 440, 0.05);
+});
+autoBtn.addEventListener("click", () => {
+  ensureAudio();
+  if (autoMode) { stopAutoSpin(); beep(440, 0.05); return; }
+  openAutoSpinSheet();
+});
+$("auto-spin-close").addEventListener("click", closeAutoSpinSheet);
+$("auto-spin-backdrop").addEventListener("click", closeAutoSpinSheet);
+$("auto-spin-start").addEventListener("click", () => startAutoSpin(selectedAutoCount));
+document.querySelectorAll(".auto-opt").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".auto-opt").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedAutoCount = Number(btn.dataset.count);
+    beep(660, 0.03);
+  });
+});
+$("bet-up").addEventListener("click", () => { if (!spinning && !freeSpinsRemaining) stepBet(1); });
+$("bet-down").addEventListener("click", () => { if (!spinning && !freeSpinsRemaining) stepBet(-1); });
+$("buy-feature-btn").addEventListener("click", openBuyFeature);
+$("buyfeature-close").addEventListener("click", closeBuyFeature);
+$("buyfeature-backdrop").addEventListener("click", closeBuyFeature);
+$("buyfeature-cancel").addEventListener("click", closeBuyFeature);
+$("buyfeature-confirm").addEventListener("click", confirmBuyFeature);
+
+function stepBet(dir) {
+  let total = betLevelIndex + dir;
+  if (total >= 0 && total < BET_LEVELS.length) betLevelIndex = total;
+  else if (dir > 0 && betSizeIndex < BET_SIZES.length - 1) { betSizeIndex++; betLevelIndex = 0; }
+  else if (dir < 0 && betSizeIndex > 0) { betSizeIndex--; betLevelIndex = BET_LEVELS.length - 1; }
+  draftSizeIndex = betSizeIndex; draftLevelIndex = betLevelIndex;
+  updateHud();
+  beep(dir > 0 ? 660 : 440, 0.04);
+}
+
+/* ---------- wallet menu / settings ---------- */
+function updateWalletSoundBtn() {
+  const btn = $("wallet-sound-btn");
+  if (btn) btn.classList.toggle("is-muted", !sfxEnabled && !bgmEnabled);
+}
+function openWalletMenu() {
+  if (spinning) return;
+  $("wallet-menu-balance").textContent = fmt2(balance);
+  updateWalletSoundBtn();
+  $("wallet-menu-overlay").classList.remove("hidden");
+  $("wallet-menu-overlay").setAttribute("aria-hidden", "false");
+}
+function closeWalletMenu() {
+  $("wallet-menu-overlay").classList.add("hidden");
+  $("wallet-menu-overlay").setAttribute("aria-hidden", "true");
+}
+function renderWinHistory() {
+  const list = $("history-list");
+  if (!list) return;
+  list.innerHTML = winHistory.length
+    ? winHistory.map((h) => `<div class="history-row"><span>${h.label}</span><b>฿${fmt2(h.amount)}</b></div>`).join("")
+    : `<p style="text-align:center;color:#ffcaa0;">ยังไม่มีประวัติ</p>`;
+}
+
+$("balance-pill").addEventListener("click", () => openWalletMenu());
+$("balance-pill").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWalletMenu(); }
+});
+$("menu-btn").addEventListener("click", (e) => { e.stopPropagation(); openWalletMenu(); });
+$("wallet-menu-close").addEventListener("click", closeWalletMenu);
+$("wallet-menu-backdrop").addEventListener("click", closeWalletMenu);
+
+$("wallet-sound-btn").addEventListener("click", () => {
+  const on = !sfxEnabled;
+  sfxEnabled = on; bgmEnabled = on;
+  const bgmToggle = $("toggle-bgm"); const sfxToggle = $("toggle-sfx");
+  if (bgmToggle) { bgmToggle.classList.toggle("on", bgmEnabled); bgmToggle.querySelector(".toggle-txt").textContent = bgmEnabled ? "ON" : "OFF"; }
+  if (sfxToggle) { sfxToggle.classList.toggle("on", sfxEnabled); sfxToggle.querySelector(".toggle-txt").textContent = sfxEnabled ? "ON" : "OFF"; }
+  if (bgmEnabled) { ensureAudio(); startBgm(); } else stopBgm();
+  updateWalletSoundBtn();
+  beep(on ? 660 : 440, 0.05);
+});
+$("wallet-rules-btn").addEventListener("click", () => {
+  closeWalletMenu();
+  $("rules-overlay").classList.remove("hidden");
+  $("rules-overlay").setAttribute("aria-hidden", "false");
+});
+$("rules-close").addEventListener("click", () => { $("rules-overlay").classList.add("hidden"); $("rules-overlay").setAttribute("aria-hidden", "true"); });
+$("rules-backdrop").addEventListener("click", () => { $("rules-overlay").classList.add("hidden"); $("rules-overlay").setAttribute("aria-hidden", "true"); });
+$("wallet-history-btn").addEventListener("click", () => {
+  closeWalletMenu(); renderWinHistory();
+  $("history-overlay").classList.remove("hidden");
+  $("history-overlay").setAttribute("aria-hidden", "false");
+});
+$("history-close").addEventListener("click", () => { $("history-overlay").classList.add("hidden"); $("history-overlay").setAttribute("aria-hidden", "true"); });
+$("history-backdrop").addEventListener("click", () => { $("history-overlay").classList.add("hidden"); $("history-overlay").setAttribute("aria-hidden", "true"); });
+$("wallet-quit-btn").addEventListener("click", () => {
+  closeWalletMenu();
+  if (window.history.length > 1) window.history.back();
+  else window.location.href = "../";
+});
+$("settings-close").addEventListener("click", () => $("settings-overlay").classList.add("hidden"));
+$("toggle-bgm").addEventListener("click", () => {
+  bgmEnabled = !bgmEnabled;
+  $("toggle-bgm").classList.toggle("on", bgmEnabled);
+  $("toggle-bgm").querySelector(".toggle-txt").textContent = bgmEnabled ? "ON" : "OFF";
+  if (bgmEnabled) { ensureAudio(); startBgm(); } else stopBgm();
+});
+$("toggle-sfx").addEventListener("click", () => {
+  sfxEnabled = !sfxEnabled;
+  $("toggle-sfx").classList.toggle("on", sfxEnabled);
+  $("toggle-sfx").querySelector(".toggle-txt").textContent = sfxEnabled ? "ON" : "OFF";
+});
+
+/* ---------- paytable ---------- */
+const PAYTABLE_GRID = [
+  "gold", "red", "green", "white",
+  "flower", "wan", "bamboo", "dots",
+  "wild", "scatter",
+];
+function paytableTileHtml(key) {
+  const cell = makeCell(key);
+  return `<div class="paytable-sym-wrap">${cell.outerHTML}</div>`;
+}
+function paytableItemHtml(key) {
+  const s = SYMBOLS[key];
+  if (!s) return "";
+  const sym = paytableTileHtml(key);
+  if (s.wild) {
+    return `<div class="paytable-item paytable-item-special">${sym}<div class="paytable-pays"><div class="paytable-info">Wild · แทนทุกตัว</div><div class="paytable-info-sub">x2 → x10 ตอน Tumble</div></div></div>`;
+  }
+  if (s.scatter) {
+    return `<div class="paytable-item paytable-item-special">${sym}<div class="paytable-pays"><div class="paytable-info">Scatter</div><div class="paytable-info-sub">3+ = ฟรีสปิน 12</div></div></div>`;
+  }
+  return `<div class="paytable-item">${sym}<div class="paytable-pays">
+    <div class="paytable-pay-row"><span class="paytable-count">5</span><span class="paytable-val">${s.pay[5]}</span></div>
+    <div class="paytable-pay-row"><span class="paytable-count">4</span><span class="paytable-val">${s.pay[4]}</span></div>
+    <div class="paytable-pay-row"><span class="paytable-count">3</span><span class="paytable-val">${s.pay[3]}</span></div>
+  </div></div>`;
+}
+function buildPaytable() { $("paytable-grid").innerHTML = PAYTABLE_GRID.map(paytableItemHtml).join(""); }
+function openPaytable() { $("paytable-overlay").classList.remove("hidden"); $("paytable-overlay").setAttribute("aria-hidden", "false"); }
+function closePaytable() { $("paytable-overlay").classList.add("hidden"); $("paytable-overlay").setAttribute("aria-hidden", "true"); }
+$("paytable-btn").addEventListener("click", () => { $("settings-overlay").classList.add("hidden"); openPaytable(); });
+$("wallet-paytable-btn").addEventListener("click", () => { closeWalletMenu(); openPaytable(); });
+$("paytable-close").addEventListener("click", closePaytable);
+$("paytable-backdrop").addEventListener("click", closePaytable);
+
+/* ---------- bet sheet ---------- */
+const betSizeScroll = $("bet-size-scroll");
+const betLevelScroll = $("bet-level-scroll");
+function buildBetPickers() {
+  betSizeScroll.innerHTML = BET_SIZES.map((v) => `<div class="pick-item">${v.toFixed(2)}</div>`).join("");
+  betLevelScroll.innerHTML = BET_LEVELS.map((v) => `<div class="pick-item">${v}</div>`).join("");
+  $("bet-base-scroll").innerHTML = `<div class="pick-item active">${BASE_BET}</div>`;
+}
+function renderBetPickers() {
+  const H = 40;
+  betSizeScroll.style.transform = `translateY(${(1 - draftSizeIndex) * H}px)`;
+  betLevelScroll.style.transform = `translateY(${(1 - draftLevelIndex) * H}px)`;
+  [...betSizeScroll.children].forEach((c, i) => c.classList.toggle("active", i === draftSizeIndex));
+  [...betLevelScroll.children].forEach((c, i) => c.classList.toggle("active", i === draftLevelIndex));
+  $("bet-amount-scroll").innerHTML = `<div class="pick-item active">${draftBetAmount().toFixed(2)}</div>`;
+  $("bet-amount-scroll").style.transform = "translateY(80px)";
+  $("bet-base-scroll").style.transform = "translateY(80px)";
+  $("bet-sheet-bet").textContent = draftBetAmount().toFixed(2);
+  $("bet-sheet-balance").textContent = fmt2(balance);
+}
+function openBetSheet() {
+  if (spinning || freeSpinsRemaining) return;
+  draftSizeIndex = betSizeIndex; draftLevelIndex = betLevelIndex;
+  renderBetPickers();
+  $("bet-options-overlay").classList.remove("hidden");
+}
+function closeBetSheet() { $("bet-options-overlay").classList.add("hidden"); }
+$("bet-info-btn").addEventListener("click", openBetSheet);
+$("bet-options-close").addEventListener("click", closeBetSheet);
+$("bet-options-backdrop").addEventListener("click", closeBetSheet);
+$("bet-confirm-btn").addEventListener("click", () => {
+  betSizeIndex = draftSizeIndex; betLevelIndex = draftLevelIndex;
+  updateHud(); closeBetSheet(); beep(784, 0.07);
+});
+$("bet-max-btn").addEventListener("click", () => {
+  draftSizeIndex = BET_SIZES.length - 1; draftLevelIndex = BET_LEVELS.length - 1;
+  renderBetPickers(); beep(880, 0.07);
+});
+function wirePicker(colEl, getIdx, setIdx, max) {
+  colEl.addEventListener("click", (e) => {
+    const rect = colEl.getBoundingClientRect();
+    const dir = e.clientY - rect.top < rect.height / 2 ? -1 : 1;
+    let idx = getIdx() + dir;
+    if (idx < 0) idx = 0; if (idx > max) idx = max;
+    setIdx(idx); renderBetPickers(); beep(dir > 0 ? 660 : 440, 0.04);
+  });
+}
+wirePicker($("bet-size-col"), () => draftSizeIndex, (v) => draftSizeIndex = v, BET_SIZES.length - 1);
+wirePicker($("bet-level-col"), () => draftLevelIndex, (v) => draftLevelIndex = v, BET_LEVELS.length - 1);
+
+/* ---------- wallet sync ---------- */
+if (window.ArcadeWallet) {
+  ArcadeWallet.onChange((b) => { if (!spinning) { balance = b; updateHud(); } });
+}
+
+/* ---------- init ---------- */
+function init() {
+  initBgSparkles();
+  resetTicker();
+  buildReels();
+  buildPaytable();
+  buildBetPickers();
+  updateHud();
+  updateFreeSpinHud();
+  probeSheets();
+  startSheetAnim();
+}
+document.addEventListener("pointerdown", () => { ensureAudio(); if (bgmEnabled) startBgm(); }, { once: true });
+init();
+</script>
+</body>
+</html>
